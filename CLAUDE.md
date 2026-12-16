@@ -7,7 +7,7 @@
 - Gabriel, Dublin, Ireland. Windows laptop (PowerShell / VS Code terminal), Android phone with Expo Go.
 - Relearning JavaScript and learning React Native by building this. Explain simply, one step at a time, and let him make small edits himself when it helps him learn. Don't dump big blocks of code without explaining what each part does.
 - If he explains code back in his own words and the idea is right, don't nitpick the wording. Step in only when something is actually wrong.
-- GitHub: gsouzaie.
+- GitHub: gabboas.
 
 ## The product
 
@@ -52,7 +52,7 @@ It started from Gabriel's own car hunt, which makes him the first test user.
 
 ## Git and versioning
 
-- **Git from day one.** The repo already exists (Expo made the first commit). Commit small, working steps with clear messages, and push to GitHub (gsouzaie) regularly. No remote is set up yet.
+- **Git from day one.** The repo already exists (Expo made the first commit). Commit small, working steps with clear messages, and push to GitHub (gabboas) regularly. No remote is set up yet.
 - **Never commit secrets** (API keys, affiliate keys). Keep them in `.env` files listed in `.gitignore`.
 - **Semantic versioning** (MAJOR.MINOR.PATCH), kept the same in `package.json` and `app.json`:
   - Starting at **0.1.0** while it's pre-launch. The 0.x versions mean "still changing".
