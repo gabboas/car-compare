@@ -49,10 +49,14 @@ It started from Gabriel's own car hunt, which makes him the first test user.
 
 - 16 Dec 2026: Expo project created (`npx create-expo-app@latest car-compare`, SDK 58). Runs on the phone via Expo Go. Title in `src/app/index.tsx` changed to "Car Compare". Fast Refresh missed the first edit; pressing `r` in the terminal reloads.
 - Android Studio installed. The emulator system image download timed out, so the emulator may not be set up. Not needed while testing on the real phone or on the web.
+- 16 Dec 2026 (housekeeping): Node confirmed on LTS (v26.15.0). Global defaults copied into `~/.claude/CLAUDE.md`. `CHANGELOG.md` added, `.env` files ignored, ESLint set up. Committed and tagged `v0.1.0` locally.
+- **Unfinished: first push to GitHub.** The remote is set (`https://gabboas@github.com/gabboas/car-compare.git`) and the GitHub repo exists but is still empty. The push failed because Windows Credential Manager holds an old login for an unknown account "gsouzaie" (never use that name). Gabriel is signed in to GitHub as gabboas in VS Code. Next try, in order:
+  1. VS Code Source Control panel → **Sync Changes / Publish**, signing in as gabboas, then `git push origin v0.1.0` for the tag.
+  2. Or remove the `git:https://github.com` entry in Windows Credential Manager (Windows Credentials), then `git push -u origin main --follow-tags` and sign in as gabboas in the browser.
 
 ## Git and versioning
 
-- **Git from day one.** The repo already exists (Expo made the first commit). Commit small, working steps with clear messages, and push to GitHub (gabboas) regularly. No remote is set up yet.
+- **Git from day one.** The repo already exists (Expo made the first commit). Commit small, working steps with clear messages, and push to GitHub (gabboas) regularly. Remote: github.com/gabboas/car-compare.
 - **Never commit secrets** (API keys, affiliate keys). Keep them in `.env` files listed in `.gitignore`.
 - **Semantic versioning** (MAJOR.MINOR.PATCH), kept the same in `package.json` and `app.json`:
   - Starting at **0.1.0** while it's pre-launch. The 0.x versions mean "still changing".
@@ -67,7 +71,7 @@ It started from Gabriel's own car hunt, which makes him the first test user.
 
 ## Roadmap
 
-1. **Housekeeping:** confirm Node LTS, connect git to GitHub and push, add `CHANGELOG.md`, set up the global `~/.claude/CLAUDE.md` from `GLOBAL-DEFAULTS.md`.
+1. **Housekeeping:** done, except the first push to GitHub (see Progress).
 2. **Car picker screen:** choose 2 to 3 cars from a small curated list (make, model, engine, year). Works on web and phone.
 3. **Comparison screen:** cars side by side, using **hard-coded sample data** first so the UI can be built and tested before any real data.
 4. **First real data:** one API route that gets parts prices for one car from one source (affiliate feed if possible), with caching.
