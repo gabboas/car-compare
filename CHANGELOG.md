@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ## [Unreleased]
 
 ### Added
+- "Why I made this app" story at the top of How it works (draft wording, to be replaced with Gabriel's own reasons).
 - Budget card (used or new, minimum and maximum): filters search results, the car picker and Top choices. Prices are rough estimates for Ireland from our database; cars without a price are still shown.
 - Top choices tab: the 10 best models for your country from the free database, ranked with the same score as the best pick, with an explanation.
 - Free curated database of popular models and free official power, fuel use and CO2 from the Dutch registry (RDW). Optional fuel and engine size choice per car.
