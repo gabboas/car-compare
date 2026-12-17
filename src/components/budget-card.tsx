@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
 import { Pop, Radius, Spacing } from '@/constants/theme';
@@ -15,6 +17,7 @@ export function BudgetCard() {
   const { budget, setBudget } = useBudget();
   const { country } = useCountry();
   const theme = useTheme();
+  const [open, setOpen] = useState(false); // collapsed to one line by default, so it does not push results down
   const money = (n: number) => `${country.currency}${n.toLocaleString('en-IE')}`;
 
   const chip = (label: string, active: boolean, onPress: () => void) => (
@@ -33,6 +36,20 @@ export function BudgetCard() {
     budget.min === null && budget.max === null
       ? 'Showing every car.'
       : `Showing ${budget.mode} cars ${budget.min !== null ? `from ${money(budget.min)} ` : ''}${budget.max !== null ? `up to ${money(budget.max)}` : ''}.`;
+
+  if (!open) {
+    return (
+      <Card style={styles.compact}>
+        <View style={styles.compactText}>
+          <ThemedText type="smallBold">Budget</ThemedText>
+          <ThemedText type="caption" themeColor="textSecondary">
+            {summary}
+          </ThemedText>
+        </View>
+        <Button variant="secondary" label="Edit" onPress={() => setOpen(true)} />
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -59,6 +76,7 @@ export function BudgetCard() {
           </View>
         </>
       )}
+      <Button variant="secondary" label="Done" onPress={() => setOpen(false)} />
       <ThemedText type="caption" themeColor="textSecondary">
         {summary} Rough Irish estimates{budget.mode === 'new' ? ' ("from" price)' : ' (4 to 10 years old)'}. Unpriced cars still show.
       </ThemedText>
@@ -67,6 +85,8 @@ export function BudgetCard() {
 }
 
 const styles = StyleSheet.create({
+  compact: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  compactText: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
   chip: { borderWidth: 1.5, cursor: 'pointer', borderRadius: Radius.pill, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
 });
