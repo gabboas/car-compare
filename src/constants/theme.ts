@@ -83,3 +83,9 @@ export const Radius = {
 // Room left at the bottom of scroll screens so the tab bar doesn't cover content.
 export const BottomTabInset = Platform.select({ ios: 50, android: 16, web: 88 }) ?? 0;
 export const MaxContentWidth = 720;
+
+// Raised look shared by every tappable control, so buttons stand out from flat text and cards.
+export const Pop = {
+  boxShadow: '0px 3px 6px rgba(0,0,0,0.3)',
+  elevation: 4,
+} as const;

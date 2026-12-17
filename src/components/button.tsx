@@ -2,7 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
-import { Brand, Radius, Spacing } from '@/constants/theme';
+import { Brand, Pop, Radius, Spacing } from '@/constants/theme';
 
 type ButtonProps = {
   label: string;
@@ -24,7 +24,7 @@ export function Button({ label, onPress, variant = 'accent', disabled }: ButtonP
       style={({ pressed }) => [
         styles.button,
         isSecondary
-          ? { backgroundColor: 'transparent', borderColor: theme.tint, borderWidth: 2 }
+          ? { backgroundColor: theme.card, borderColor: theme.tint, borderWidth: 2 }
           : { backgroundColor: isAccent ? Brand.accent : Brand.primary },
         pressed && styles.pressed,
         disabled && styles.disabled,
@@ -47,12 +47,15 @@ const styles = StyleSheet.create({
     minHeight: 48,
     justifyContent: 'center',
     cursor: 'pointer',
+    ...Pop,
   },
   label: {
     fontSize: 16,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.85,
+    transform: [{ translateY: 2 }],
+    boxShadow: '0px 1px 2px rgba(0,0,0,0.3)',
   },
   disabled: {
     opacity: 0.4,

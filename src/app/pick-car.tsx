@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { CarRow } from '@/components/car-row';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Pop, Radius, Spacing } from '@/constants/theme';
 import { checkBudget, useBudget } from '@/context/budget-context';
 import { MAX_CARS, useCompare } from '@/context/compare-context';
 import { useCountry } from '@/hooks/use-country';
@@ -72,7 +72,7 @@ export default function PickCarScreen() {
                 key={name}
                 onPress={() => setQuery(name)}
                 accessibilityRole="button"
-                style={[styles.suggestion, { borderColor: theme.tint, backgroundColor: theme.card }]}>
+                style={[styles.suggestion, { borderColor: theme.tint, backgroundColor: theme.card }, Pop]}>
                 <ThemedText type="caption" style={{ color: theme.tint, fontWeight: '600' }}>{name}</ThemedText>
               </Pressable>
             ))}
