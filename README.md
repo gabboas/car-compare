@@ -58,3 +58,12 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## Share it as a web link (free)
+
+Uses EAS Hosting (Free plan, no card). The web export includes the `/api` routes.
+
+1. Make a free account at https://expo.dev/signup
+2. `npx eas-cli@latest login`
+3. `npm run deploy` (first run asks you to create a project and pick a subdomain)
+4. Send the printed `https://<name>.expo.app` link. Redeploy with the same command after changes.
