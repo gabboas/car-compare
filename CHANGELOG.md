@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Car Compare are listed here.
+All notable changes to Car vs Banger are listed here.
 Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
