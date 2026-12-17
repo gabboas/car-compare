@@ -1,18 +1,37 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Platform } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Brand } from '@/constants/theme';
+import { CompareProvider } from '@/context/compare-context';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
+// The root of the app. It wraps every screen in:
+// - ThemeProvider: light/dark colours for navigation parts
+// - CompareProvider: the list of cars picked to compare
+// The Stack holds the tabs, plus the car picker that slides up on top of them.
+export default function RootLayout() {
   const colorScheme = useColorScheme();
+  // On the web, pages are first drawn on the server (which can't know about dark mode),
+  // so keep the navigation theme light there. Our own screens still switch to dark.
+  const navTheme = colorScheme === 'dark' && Platform.OS !== 'web' ? DarkTheme : DefaultTheme;
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <ThemeProvider value={navTheme}>
+      <CompareProvider>
+        <StatusBar style="light" />
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="pick-car"
+            options={{
+              presentation: 'modal',
+              title: 'Add a car',
+              headerStyle: { backgroundColor: Brand.primary },
+              headerTintColor: Brand.onPrimary,
+            }}
+          />
+        </Stack>
+      </CompareProvider>
     </ThemeProvider>
   );
 }
