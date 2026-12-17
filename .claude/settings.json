@@ -1,5 +1,15 @@
 {
+  "extraKnownMarketplaces": {
+    "caveman": {
+      "source": { "source": "github", "repo": "juliusbrussee/caveman" }
+    },
+    "ponytail": {
+      "source": { "source": "github", "repo": "dietrichgebert/ponytail" }
+    }
+  },
   "enabledPlugins": {
-    "expo@claude-plugins-official": true
+    "expo@claude-plugins-official": true,
+    "caveman@caveman": true,
+    "ponytail@ponytail": true
   }
 }
