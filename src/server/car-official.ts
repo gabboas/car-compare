@@ -133,3 +133,70 @@ export async function officialSpecs(make: string, model: string, wantFuel?: stri
   cache.set(key, { at: Date.now(), value });
   return value;
 }
+
+export type VersionOptions = {
+  make: string;
+  model: string;
+  fetchedAt: string;
+  // Fuels that exist for this model, each with the engine sizes (litres) found for it. Electric has none.
+  fuels: { fuel: string; litres: number[] }[];
+};
+
+const versionCache = new Map<string, { at: number; value: VersionOptions | null }>();
+
+/**
+ * Which fuel types and engine sizes really exist for a model, from the same RDW sample.
+ * A size must show up on at least 2% of the cars (and 2 cars) so one-off oddities are ignored.
+ */
+export async function officialVersions(make: string, model: string): Promise<VersionOptions | null> {
+  const key = `${make}|${model}`.toLowerCase();
+  const hit = versionCache.get(key);
+  if (hit && Date.now() - hit.at < DAY) return hit.value;
+
+  const models = modelCandidates(model).map((m) => `'${esc(m)}'`).join(',');
+  const plates = await rdw('m9d7-ebf2', {
+    $select: 'kenteken,cilinderinhoud',
+    $where: `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20150101'`,
+    $limit: String(SAMPLE),
+  });
+  let value: VersionOptions | null = null;
+  if (plates.length) {
+    const list = plates.map((p) => `'${esc(p.kenteken)}'`).join(',');
+    const rows = await rdw('8ys7-d773', {
+      $select: 'kenteken,brandstof_omschrijving',
+      $where: `kenteken in(${list})`,
+      $limit: String(SAMPLE * 3),
+    });
+    const fuelsByPlate = new Map<string, string[]>();
+    for (const r of rows) fuelsByPlate.set(r.kenteken, [...(fuelsByPlate.get(r.kenteken) ?? []), r.brandstof_omschrijving]);
+
+    const perFuel = new Map<string, Map<number, number>>(); // fuel -> litres -> how many cars
+    const total = new Map<string, number>();
+    for (const p of plates) {
+      const fuels = fuelsByPlate.get(p.kenteken);
+      if (!fuels) continue;
+      const kind = kindOf(fuels);
+      if (kind === 'Other') continue;
+      total.set(kind, (total.get(kind) ?? 0) + 1);
+      const cc = Number(p.cilinderinhoud);
+      if (kind === 'Electric' || !Number.isFinite(cc) || cc <= 0) continue;
+      const litres = Math.round(cc / 100) / 10; // 1598 cc -> 1.6 L
+      const sizes = perFuel.get(kind) ?? new Map<number, number>();
+      sizes.set(litres, (sizes.get(litres) ?? 0) + 1);
+      perFuel.set(kind, sizes);
+    }
+    const fuels = [...total.entries()]
+      .filter(([, n]) => n >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .map(([fuel, n]) => ({
+        fuel,
+        litres: [...(perFuel.get(fuel) ?? new Map<number, number>()).entries()]
+          .filter(([, c]) => c >= 2 && c >= n * 0.02)
+          .map(([l]) => l)
+          .sort((a, b) => a - b),
+      }));
+    if (fuels.length) value = { make, model, fetchedAt: new Date().toISOString(), fuels };
+  }
+  versionCache.set(key, { at: Date.now(), value });
+  return value;
+}

@@ -488,9 +488,14 @@ export async function searchCars(query: string): Promise<SearchResponse> {
   for (const car of found.values()) {
     car.sources!.sort((a, b) => sourceWeight(b) - sourceWeight(a));
   }
+  // Best matches first: a model name that starts with what was typed ("ion" -> Ioniq 6) comes before
+  // cars that only match through the make or a later word. Then source agreement decides.
+  const typed = squash(tokens.join(''));
+  const tier = (c: Car) => (squash(c.model).startsWith(typed) ? 0 : squash(`${c.make} ${c.model}`).startsWith(typed) ? 1 : 2);
   const results = [...collapseVariants(found).values()]
     .sort(
       (a, b) =>
+        tier(a) - tier(b) ||
         score(b) - score(a) ||
         b.sources!.length - a.sources!.length ||
         `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`),
