@@ -18,7 +18,7 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
   const { country } = useCountry();
   const fit = checkBudget(car.make, car.model, budget, country);
   const disabled = !picked && isFull;
-  const details = [car.engine, car.fuel, car.body, car.years].filter(Boolean).join(' · ');
+  const details = [car.engine, car.fuel].filter(Boolean).join(' · ');
 
   function toggle() {
     if (picked) {
