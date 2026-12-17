@@ -12,6 +12,7 @@
 
 import type { CarDetails, Range } from '@/data/car-details';
 import type { Country } from '@/data/countries';
+import { IDEAL_YEARS } from '@/data/ideal-years';
 import { midParts, rankCars, type Ranked } from '@/data/winner';
 
 type Tier = 'budget' | 'mid' | 'premium';
@@ -154,7 +155,7 @@ export function baseModelName(make: string, model: string): string | undefined {
   return best?.model;
 }
 
-export type TopChoice = Ranked & { make: string; model: string; details: CarDetails };
+export type TopChoice = Ranked & { make: string; model: string; details: CarDetails; size: Size; ideal?: [number, number] };
 
 /**
  * The best models of the database for one country, ranked with the same overall score as the
@@ -181,7 +182,7 @@ export function topChoices(country: Country, count = 10, fits: (make: string, mo
     .slice(0, count)
     .map((r) => {
       const m = byId.get(r.id)!;
-      return { ...r, make: m.make, model: m.model, details: build(m) };
+      return { ...r, make: m.make, model: m.model, details: build(m), size: m.size, ideal: IDEAL_YEARS[`${m.make} ${m.model}`] };
     });
 }
 
@@ -191,4 +192,15 @@ export type PriceInfo = { usedLow: number; usedHigh: number; newFrom: number };
 export function priceInfo(make: string, model: string): PriceInfo | undefined {
   const m = find(make, model);
   return m ? { usedLow: m.price[0], usedHigh: m.price[1], newFrom: m.price[2] } : undefined;
+}
+
+/** Make + model names that start with, or contain, what the user typed. Used for search suggestions. */
+export function suggestModels(query: string, max = 5): string[] {
+  const q = norm(query);
+  if (q.length < 1) return [];
+  const names = MODELS.map((m) => `${m.make} ${m.model}`);
+  const starts = names.filter((n) => norm(n).startsWith(q));
+  const words = names.filter((n) => !starts.includes(n) && norm(n).split(' ').some((w) => w.startsWith(q)));
+  const alias = MODELS.filter((m) => (m.match ?? []).some((a) => norm(a).startsWith(q))).map((m) => `${m.make} ${m.model}`);
+  return [...new Set([...starts, ...alias, ...words])].filter((n) => norm(n) !== q).slice(0, max);
 }

@@ -1,31 +1,37 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: 'accent' | 'primary';
+  variant?: 'accent' | 'primary' | 'secondary';
   disabled?: boolean;
 };
 
 // The app's main button. "accent" (amber) is for the most important action on a screen.
 export function Button({ label, onPress, variant = 'accent', disabled }: ButtonProps) {
+  const theme = useTheme();
   const isAccent = variant === 'accent';
+  const isSecondary = variant === 'secondary'; // outlined: for less important actions
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: isAccent ? Brand.accent : Brand.primary },
+        isSecondary
+          ? { backgroundColor: 'transparent', borderColor: theme.tint, borderWidth: 2 }
+          : { backgroundColor: isAccent ? Brand.accent : Brand.primary },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
       <ThemedText
         type="smallBold"
-        style={[styles.label, { color: isAccent ? Brand.onAccent : Brand.onPrimary }]}>
+        style={[styles.label, { color: isSecondary ? theme.tint : isAccent ? Brand.onAccent : Brand.onPrimary }]}>
         {label}
       </ThemedText>
     </Pressable>
@@ -38,6 +44,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three - Spacing.one,
     paddingHorizontal: Spacing.four,
     alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
+    cursor: 'pointer',
   },
   label: {
     fontSize: 16,

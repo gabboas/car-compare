@@ -22,8 +22,8 @@ export function BudgetCard() {
       key={label}
       onPress={onPress}
       accessibilityRole="button"
-      style={[styles.chip, { borderColor: active ? theme.tint : theme.border, backgroundColor: active ? theme.tint : 'transparent' }]}>
-      <ThemedText type="caption" style={active ? { color: '#fff' } : undefined}>
+      style={[styles.chip, { borderColor: theme.tint, backgroundColor: active ? theme.tint : 'transparent' }]}>
+      <ThemedText type="caption" style={{ color: active ? '#fff' : theme.tint, fontWeight: '600' }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -31,7 +31,7 @@ export function BudgetCard() {
 
   const summary =
     budget.min === null && budget.max === null
-      ? 'No budget set: showing every car.'
+      ? 'Showing every car.'
       : `Showing ${budget.mode} cars ${budget.min !== null ? `from ${money(budget.min)} ` : ''}${budget.max !== null ? `up to ${money(budget.max)}` : ''}.`;
 
   return (
@@ -60,8 +60,7 @@ export function BudgetCard() {
         </>
       )}
       <ThemedText type="caption" themeColor="textSecondary">
-        {summary} Prices are our rough estimates for Ireland, not live listings
-        {budget.mode === 'new' ? ' (new cars: the "from" price of the cheapest version)' : ' (typical 4 to 10 year old cars)'}. Cars we have no price for are still shown.
+        {summary} Rough Irish estimates{budget.mode === 'new' ? ' ("from" price)' : ' (4 to 10 years old)'}. Unpriced cars still show.
       </ThemedText>
     </Card>
   );
@@ -69,5 +68,5 @@ export function BudgetCard() {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
-  chip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
+  chip: { borderWidth: 1.5, cursor: 'pointer', borderRadius: Radius.pill, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
 });
