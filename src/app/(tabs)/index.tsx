@@ -50,7 +50,7 @@ export default function SearchScreen() {
 
   return (
     <Screen
-      title="Car Compare"
+      title="Car vs Banger"
       subtitle="See the real cost of owning a used car in Ireland"
       header={
         // Looks like a search box, but opens the car picker when tapped.
