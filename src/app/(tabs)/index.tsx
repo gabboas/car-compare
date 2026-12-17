@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { BudgetCard } from '@/components/budget-card';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { CarRow } from '@/components/car-row';
@@ -9,7 +10,9 @@ import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { checkBudget, useBudget } from '@/context/budget-context';
 import { useCompare } from '@/context/compare-context';
+import { useCountry } from '@/hooks/use-country';
 import { CARS, POPULAR_IDS } from '@/data/cars';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -39,7 +42,11 @@ const FEATURES = [
 export default function SearchScreen() {
   const theme = useTheme();
   const { cars } = useCompare();
-  const popular = CARS.filter((car) => POPULAR_IDS.includes(car.id));
+  const { budget } = useBudget();
+  const { country } = useCountry();
+  const popular = CARS.filter(
+    (car) => POPULAR_IDS.includes(car.id) && checkBudget(car.make, car.model, budget, country).fits !== 'no',
+  );
 
   return (
     <Screen
@@ -58,6 +65,8 @@ export default function SearchScreen() {
           <ThemedText themeColor="textSecondary">Search make or model</ThemedText>
         </Pressable>
       }>
+      <BudgetCard />
+
       <Card>
         <ThemedText type="heading">Your comparison</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -73,6 +82,11 @@ export default function SearchScreen() {
 
       <View style={styles.section}>
         <ThemedText type="heading">Popular in Ireland</ThemedText>
+        {popular.length === 0 && (
+          <ThemedText type="small" themeColor="textSecondary">
+            No popular cars fit this budget. Try a higher limit.
+          </ThemedText>
+        )}
         {popular.map((car) => (
           <CarRow key={car.id} car={car} />
         ))}

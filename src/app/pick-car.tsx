@@ -2,12 +2,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, TextInput, View } from 'react-native';
 
+import { BudgetCard } from '@/components/budget-card';
 import { Button } from '@/components/button';
 import { CarRow } from '@/components/car-row';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { checkBudget, useBudget } from '@/context/budget-context';
 import { MAX_CARS, useCompare } from '@/context/compare-context';
+import { useCountry } from '@/hooks/use-country';
 import { CARS, searchCars, type Car } from '@/data/cars';
 import { useCarSearch } from '@/hooks/use-car-search';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,9 +29,14 @@ export default function PickCarScreen() {
   // - online search worked: its results
   // - online search failed: our starter list, filtered by what was typed
   const online = search.data !== null;
-  const results: Car[] = typed.length < 2 ? CARS : online ? search.data!.results : searchCars(typed);
+  const { budget } = useBudget();
+  const { country } = useCountry();
+  const all: Car[] = typed.length < 2 ? CARS : online ? search.data!.results : searchCars(typed);
+  // Only cars inside the budget (cars we have no price for are kept).
+  const results = all.filter((c) => checkBudget(c.make, c.model, budget, country).fits !== 'no');
+  const hidden = all.length - results.length;
   const waiting = typed.length >= 2 && search.loading;
-  const showCustom = typed.length >= 2 && !waiting && results.length === 0;
+  const showCustom = typed.length >= 2 && !waiting && all.length === 0;
   const customCar: Car = {
     id: `typed-${typed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     make: '',
@@ -66,7 +74,14 @@ export default function PickCarScreen() {
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
-            typed.length >= 2 && search.error ? (
+            <View style={styles.list}>
+              <BudgetCard />
+              {hidden > 0 && (
+                <ThemedText type="caption" themeColor="textSecondary">
+                  {hidden} car(s) hidden because they are outside your budget.
+                </ThemedText>
+              )}
+            {typed.length >= 2 && search.error ? (
               <View style={[styles.warning, { borderColor: theme.border, backgroundColor: theme.card }]}>
                 <ThemedText type="smallBold">Online search isn&apos;t working</ThemedText>
                 <ThemedText type="caption" themeColor="textSecondary">
@@ -75,7 +90,8 @@ export default function PickCarScreen() {
                   and computer are on the same Wi-Fi.
                 </ThemedText>
               </View>
-            ) : undefined
+            ) : null}
+            </View>
           }
           ListEmptyComponent={
             waiting ? (

@@ -4,7 +4,9 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
+import { useBudget, checkBudget } from '@/context/budget-context';
 import { carName, type Car } from '@/data/cars';
+import { useCountry } from '@/hooks/use-country';
 import { useTheme } from '@/hooks/use-theme';
 
 // One car in a list: name and details on the left, an add/tick button on the right.
@@ -12,6 +14,9 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
   const theme = useTheme();
   const { addCar, removeCar, hasCar, isFull } = useCompare();
   const picked = hasCar(car.id);
+  const { budget } = useBudget();
+  const { country } = useCountry();
+  const fit = checkBudget(car.make, car.model, budget, country);
   const disabled = !picked && isFull;
   const details = [car.engine, car.fuel, car.body, car.years].filter(Boolean).join(' · ');
 
@@ -41,6 +46,9 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
             {details}
           </ThemedText>
         ) : null}
+        <ThemedText type="caption" themeColor="textSecondary">
+          {fit.label}
+        </ThemedText>
         {car.sources && car.sources.length > 0 ? (
           <ThemedText type="caption" style={{ color: car.sources.length >= 3 ? theme.tint : theme.textSecondary }}>
             {car.sources.length >= 3 ? '✓ ' : ''}

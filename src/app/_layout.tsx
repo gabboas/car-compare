@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Platform } from 'react-native';
 
 import { Brand } from '@/constants/theme';
+import { BudgetProvider } from '@/context/budget-context';
 import { CompareProvider } from '@/context/compare-context';
 import { CountryProvider } from '@/context/country-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -19,6 +20,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navTheme}>
       <CountryProvider>
+      <BudgetProvider>
       <CompareProvider>
         <StatusBar style="light" />
         <Stack>
@@ -34,6 +36,7 @@ export default function RootLayout() {
           />
         </Stack>
       </CompareProvider>
+      </BudgetProvider>
       </CountryProvider>
     </ThemeProvider>
   );
