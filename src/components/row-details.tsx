@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { CAR_DETAILS, type Range } from '@/data/car-details';
+import { CAR_DETAILS, GENERIC_DETAILS, type Range } from '@/data/car-details';
 import type { ResearchEntry } from '@/hooks/use-car-research';
+import { ResearchPulse } from '@/components/research-pulse';
 import { ExternalLink } from '@/components/external-link';
 import { carName, type Car } from '@/data/cars';
 import type { Country } from '@/data/countries';
@@ -21,6 +22,7 @@ export function detailsFor(carId: string, research: ResearchMap) {
     const parts: [string, Range][] = r.parts.map((p) => [p.label, [p.low, p.high]]);
     return {
       live: true as const,
+      generic: false as const,
       symbol: r.currency === 'GBP' ? '£' : '€',
       hp: r.hp ?? est?.hp ?? null,
       kw: r.kw ?? est?.kw ?? null,
@@ -30,10 +32,15 @@ export function detailsFor(carId: string, research: ResearchMap) {
       research: r,
     };
   }
-  if (!est) return null;
-  return { live: false as const, symbol: null, ...est, reliability: { ...est.reliability, recalls: [] as string[] }, research: null };
+  return {
+    live: false as const,
+    generic: !est,
+    symbol: null,
+    ...(est ?? GENERIC_DETAILS),
+    reliability: { ...(est ?? GENERIC_DETAILS).reliability, recalls: [] as string[] },
+    research: null,
+  };
 }
-
 // Live prices are already in the country's currency; estimates are euro and get converted.
 export function price(range: Range, country: Country, live = false, symbol: string | null = null) {
   if (range[1] === 0) return 'not needed';
@@ -80,9 +87,11 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
                 ? `Live research, ${new Date(d.research.fetchedAt).toLocaleDateString()}`
                 : loading
                   ? 'Researching online…'
-                  : d
-                    ? 'Rough estimate'
-                    : ''}
+                  : d?.generic
+                    ? 'Generic average, not specific to this car'
+                    : d
+                      ? 'Rough estimate'
+                      : ''}
             </ThemedText>
             {!d ? (
               <ThemedText type="small" themeColor="textSecondary">
@@ -164,12 +173,14 @@ export function ResearchSources({ cars, research }: { cars: Car[]; research: Res
         return (
           <Card key={car.id}>
             <ThemedText type="heading">{carName(car)}: live research</ThemedText>
-            {entry?.loading && (
+            {entry?.loading && <ResearchPulse carName={carName(car)} />}
+            {entry?.code === 'no_key' && (
               <ThemedText type="small" themeColor="textSecondary">
-                Searching the web for reviews, recalls and parts prices. This takes up to a minute…
+                Live research is switched off: the server has no ANTHROPIC_API_KEY. Add it to the .env file and restart
+                (see the README). Until then you see our estimates, or a generic average for cars we have no data on.
               </ThemedText>
             )}
-            {entry?.error && (
+            {entry?.error && entry.code !== 'no_key' && (
               <ThemedText type="small" themeColor="textSecondary">
                 Live research unavailable ({entry.error}). Showing our estimates.
               </ThemedText>

@@ -111,3 +111,14 @@ export const CAR_DETAILS: Record<string, CarDetails> = {
     notes: [{ title: 'Cheapest to run', text: 'Small cars have the cheapest tyres, brakes and insurance of the list.' }],
   },
 };
+
+// Used only for cars we have no data for (for example cars found by online search)
+// when live research is not available. It is a typical mid-size family car, NOT
+// specific to the chosen car, and the screen labels it that way.
+export const GENERIC_DETAILS: CarDetails = {
+  hp: 115, kw: 85,
+  parts: [['Front brake pads', [35, 70]], ['Front brake discs (pair)', [70, 150]], ['Tyre (each)', [70, 130]], ['Battery', [100, 180]], ['Clutch kit', [300, 650]]],
+  reliability: { score: 6, opinion: 'No data for this exact car yet. This is an average value for a typical used family car.' },
+  comfort: { score: 6, opinion: 'No data for this exact car yet. This is an average value for a typical used family car.' },
+  notes: [],
+};
