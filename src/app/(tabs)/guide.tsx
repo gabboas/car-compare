@@ -32,7 +32,7 @@ const SECTIONS = [
 // The app's story, shown at the top of the tab. Draft wording: Gabriel
 // should replace it with his own reasons.
 const STORY = [
-  "Hi, I'm Gabriel, and I built Car vs Banger in Dublin. It started with my own search for a used car. I was comparing a few models, and every website showed me the sticker price and little else. What I really wanted to know was what the car would cost me to own.",
+  "Hi, I'm Gabriel (Boas), and I built Car vs Banger in Dublin. It started with my own search for a used car. I was comparing a few models, and every website showed me the sticker price and little else. What I really wanted to know was what the car would cost me to own.",
   'Buying a car is only the first bill. Brake pads, tyres, a battery, a clutch or a timing belt all come later, and the cost differs a lot from one car to the next. Most of us are not car experts, so it is hard to tell which car is the better choice for the money, the power and the comfort.',
   'The name says it: the car you would want to drive versus the banger you walk away from. The app puts 2 or 3 cars side by side and show the numbers in plain language, with the source of each one. It uses free data only, starts with Ireland and Europe, and I hope it helps you choose with confidence.',
 ];
@@ -48,7 +48,7 @@ export default function GuideScreen() {
           </ThemedText>
         ))}
         <ThemedText type="small" themeColor="textSecondary" style={styles.text}>
-          Gabriel (draft text, to be updated)
+          Gabriel (Boas)
         </ThemedText>
       </Card>
       {SECTIONS.map((section) => (
