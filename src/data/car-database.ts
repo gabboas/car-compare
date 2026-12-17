@@ -11,6 +11,8 @@
  */
 
 import type { CarDetails, Range } from '@/data/car-details';
+import type { Country } from '@/data/countries';
+import { midParts, rankCars, type Ranked } from '@/data/winner';
 
 type Tier = 'budget' | 'mid' | 'premium';
 type Size = 'small' | 'family' | 'suv';
@@ -26,6 +28,7 @@ type Model = {
   rel: [score: number, opinion: string];
   com: [score: number, opinion: string];
   note?: [title: string, text: string];
+  notSoldIn?: string[]; // country codes where this model is sold under another badge
 };
 
 const MODELS: Model[] = [
@@ -59,8 +62,8 @@ const MODELS: Model[] = [
   { make: 'Peugeot', model: '2008', tier: 'budget', size: 'suv', hp: 110, rel: [6, 'Similar to the 208: stylish, with the PureTech belt as the main thing to check.'], com: [7, 'Comfortable with a modern cabin.'] },
   { make: 'Peugeot', model: '308', tier: 'budget', size: 'family', hp: 130, rel: [6, 'Decent, but electrics and PureTech engines vary by year.'], com: [7, 'Comfortable and refined.'] },
   { make: 'Citroen', model: 'C3', tier: 'budget', size: 'small', hp: 83, rel: [6, 'Cheap to run. Some early PureTech engine and electrics issues.'], com: [8, 'Soft, comfortable ride is its strong point.'] },
-  { make: 'Opel', model: 'Corsa', match: ['vauxhall corsa'], tier: 'budget', size: 'small', hp: 100, rel: [6, 'Cheap and common; mixed record on certain engines and electrics.'], com: [6, 'Fine for the city, a little noisy at speed.'] },
-  { make: 'Opel', model: 'Astra', match: ['vauxhall astra'], tier: 'budget', size: 'family', hp: 130, rel: [6, 'Average record. Some turbo diesels need careful servicing.'], com: [7, 'Comfortable seats and a calm ride.'] },
+  { make: 'Opel', model: 'Corsa', match: ['vauxhall corsa'], notSoldIn: ['GB'], tier: 'budget', size: 'small', hp: 100, rel: [6, 'Cheap and common; mixed record on certain engines and electrics.'], com: [6, 'Fine for the city, a little noisy at speed.'] },
+  { make: 'Opel', model: 'Astra', match: ['vauxhall astra'], notSoldIn: ['GB'], tier: 'budget', size: 'family', hp: 130, rel: [6, 'Average record. Some turbo diesels need careful servicing.'], com: [7, 'Comfortable seats and a calm ride.'] },
   { make: 'Mazda', model: '3', tier: 'mid', size: 'family', hp: 122, rel: [8, 'Simple naturally aspirated petrols have a very good record.'], com: [7, 'Refined with great seats, but a small rear.'] },
   { make: 'Mazda', model: 'CX-5', tier: 'mid', size: 'suv', hp: 165, rel: [8, 'Dependable. Older diesels need regular longer drives for the particulate filter.'], com: [8, 'Quiet, comfortable and well built.'] },
   { make: 'Honda', model: 'Civic', tier: 'mid', size: 'family', hp: 129, rel: [8, 'Strong record, especially the naturally aspirated petrols.'], com: [7, 'Spacious inside; firm ride on some versions.'] },
@@ -147,4 +150,35 @@ export function baseModelName(make: string, model: string): string | undefined {
     }
   }
   return best?.model;
+}
+
+export type TopChoice = Ranked & { make: string; model: string; details: CarDetails };
+
+/**
+ * The best models of the database for one country, ranked with the same overall score as the
+ * "best pick" on the Compare tab (reliability, comfort, power and cheap parts count equally).
+ * Only models sold in that country are included. Power is the typical figure of the model.
+ */
+export function topChoices(country: Country, count = 10): TopChoice[] {
+  const sold = MODELS.filter((m) => !(m.notSoldIn ?? []).includes(country.code));
+  const flat = (t: string) => norm(t).replace(/ /g, '');
+  const byId = new Map(sold.map((m) => [`${flat(m.make)}-${flat(m.model)}`, m]));
+  const inputs = sold.map((m) => {
+    const d = build(m);
+    return {
+      id: `${flat(m.make)}-${flat(m.model)}`, // same id format as search results
+      name: `${m.make} ${m.model}`,
+      hp: d.hp,
+      reliability: d.reliability.score,
+      comfort: d.comfort.score,
+      partsCost: midParts(d.parts, country),
+      generic: false,
+    };
+  });
+  return rankCars(inputs)
+    .slice(0, count)
+    .map((r) => {
+      const m = byId.get(r.id)!;
+      return { ...r, make: m.make, model: m.model, details: build(m) };
+    });
 }

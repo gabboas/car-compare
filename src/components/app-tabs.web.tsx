@@ -30,6 +30,9 @@ export default function AppTabs() {
           <TabTrigger name="compare" href="/compare" asChild>
             <TabButton icon="compare_arrows">Compare</TabButton>
           </TabTrigger>
+          <TabTrigger name="ranking" href="/ranking" asChild>
+            <TabButton icon="emoji_events">Top choices</TabButton>
+          </TabTrigger>
           <TabTrigger name="guide" href="/guide" asChild>
             <TabButton icon="info">How it works</TabButton>
           </TabTrigger>
