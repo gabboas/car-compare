@@ -11,13 +11,12 @@ import { Screen } from '@/components/screen';
 import { VersionPicker } from '@/components/version-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { RowDetails, GoodToKnow, ResearchSources, detailsFor, powerText, price, type ResearchMap, type RowKey } from '@/components/row-details';
+import { RowDetails, GoodToKnow, detailsFor, powerText, price, type OfficialMap, type RowKey } from '@/components/row-details';
 import { carName, type Car } from '@/data/cars';
 import type { Country } from '@/data/countries';
 import { useCompare } from '@/context/compare-context';
 import { useCountry } from '@/hooks/use-country';
 import { useCarReviews } from '@/hooks/use-car-reviews';
-import { useCarResearch } from '@/hooks/use-car-research';
 import { useCarOfficial } from '@/hooks/use-car-official';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -30,13 +29,12 @@ const ROWS: { key: RowKey; label: string }[] = [
 ];
 
 // The short value shown in a table cell.
-function cellValue(key: RowKey, car: Car, country: Country, research: ResearchMap) {
-  const d = detailsFor(car, research);
-  if (research[car.id]?.loading) return 'Researching…';
+function cellValue(key: RowKey, car: Car, country: Country, official: OfficialMap) {
+  const d = detailsFor(car, official);
   if (key === 'maintenance') {
     const low = d.parts.reduce((t, [, r]) => t + r[0], 0);
     const high = d.parts.reduce((t, [, r]) => t + r[1], 0);
-    return price([low, high], country, d.live, d.symbol).replace(' to ', '–');
+    return price([low, high], country).replace(' to ', '–');
   }
   if (key === 'power') return d.official && d.official.hpRange[1] - d.official.hpRange[0] >= 10 && d.hp === d.official.hp ? `${d.official.hpRange[0]}–${d.official.hpRange[1]} hp` : powerText(d);
   return `${d[key].score} / 10`;
@@ -48,10 +46,7 @@ export default function CompareScreen() {
   const [open, setOpen] = useState<RowKey>('maintenance');
   const { country, status, locate } = useCountry();
   const reviews = useCarReviews(cars.length >= 2 ? cars : []);
-  const live = useCarResearch(cars.length >= 2 ? cars : [], country.code);
   const official = useCarOfficial(cars.length >= 2 ? cars : []);
-  // Put the free official specs next to the live research for each car.
-  const research: ResearchMap = Object.fromEntries(cars.map((c) => [c.id, { ...live[c.id], official: official[c.id] }]));
 
   return (
     <Screen title="Compare" subtitle="Your cars side by side">
@@ -92,7 +87,7 @@ export default function CompareScreen() {
               </ThemedText>
               {cars.map((car) => (
                 <ThemedText key={car.id} type="small" style={styles.cell}>
-                  {cellValue(key, car, country, research)}
+                  {cellValue(key, car, country, official)}
                 </ThemedText>
               ))}
             </Pressable>
@@ -120,10 +115,9 @@ export default function CompareScreen() {
       )}
 
       {cars.length >= 2 && <VersionPicker cars={cars} />}
-      {cars.length >= 2 && <WinnerCard cars={cars} country={country} research={research} />}
-      {cars.length >= 2 && <RowDetails row={open} cars={cars} country={country} research={research} />}
-      {cars.length >= 2 && <GoodToKnow cars={cars} country={country} research={research} />}
-      {cars.length >= 2 && <ResearchSources cars={cars} research={research} />}
+      {cars.length >= 2 && <WinnerCard cars={cars} country={country} official={official} />}
+      {cars.length >= 2 && <RowDetails row={open} cars={cars} country={country} official={official} />}
+      {cars.length >= 2 && <GoodToKnow cars={cars} country={country} official={official} />}
 
       {cars.length >= 2 &&
         cars.map((car) => {

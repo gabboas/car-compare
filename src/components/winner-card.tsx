@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { detailsFor, type ResearchMap } from '@/components/row-details';
+import { detailsFor, type OfficialMap } from '@/components/row-details';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { carName, type Car } from '@/data/cars';
@@ -8,19 +8,16 @@ import type { Country } from '@/data/countries';
 import { midParts, rankCars } from '@/data/winner';
 
 // Spotlight on the best pick of the comparison, with the reason and the runners-up.
-export function WinnerCard({ cars, country, research }: { cars: Car[]; country: Country; research: ResearchMap }) {
-  // Wait until every car has finished researching so the winner doesn't change under the user.
-  if (cars.some((c) => research[c.id]?.loading)) return null;
-
+export function WinnerCard({ cars, country, official }: { cars: Car[]; country: Country; official: OfficialMap }) {
   const inputs = cars.map((car) => {
-    const d = detailsFor(car, research);
+    const d = detailsFor(car, official);
     return {
       id: car.id,
       name: carName(car),
       hp: d.hp,
       reliability: d.reliability.score,
       comfort: d.comfort.score,
-      partsCost: midParts(d.parts, d.live, country),
+      partsCost: midParts(d.parts, country),
       generic: d.generic,
     };
   });
@@ -48,7 +45,7 @@ export function WinnerCard({ cars, country, research }: { cars: Car[]; country: 
       <ThemedText type="caption" style={styles.dim}>
         How it is worked out: reliability, comfort, power and cheap parts count equally, each scaled to 10. Your own needs
         may differ, so read the details below.
-        {guessed > 0 ? ` ${guessed} car(s) only have brand-based estimates, so treat this pick as a rough guide until live research is on.` : ''}
+        {guessed > 0 ? ` ${guessed} car(s) only have brand-based estimates, so treat this pick as a rough guide.` : ''}
       </ThemedText>
     </View>
   );

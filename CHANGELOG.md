@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ## [Unreleased]
 
 ### Added
+- Free curated database of popular models and free official power, fuel use and CO2 from the Dutch registry (RDW). Optional fuel and engine size choice per car.
+- Monthly scheduled refresh of the database (opens a pull request).
+
+### Changed
+- Search shows one plain model per make; variants (e-tron, Sportback, trims) are chosen with the optional fuel and engine size.
+
+### Removed
+- Paid AI live research (Claude API route, hook, robot animation, `ANTHROPIC_API_KEY` notes and the SDK). The app has no running costs.
+
+### Added
 - Best pick spotlight on Compare: the winner with overall score and what it is best at (reliability, comfort, power and cheap parts count equally).
 - Animation while the AI researches a car: a small robot reading a book, with step-by-step status text.
 
