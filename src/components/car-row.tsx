@@ -4,7 +4,7 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
-import type { Car } from '@/data/cars';
+import { carName, type Car } from '@/data/cars';
 import { useTheme } from '@/hooks/use-theme';
 
 // One car in a list: name and details on the left, an add/tick button on the right.
@@ -13,6 +13,7 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
   const { addCar, removeCar, hasCar, isFull } = useCompare();
   const picked = hasCar(car.id);
   const disabled = !picked && isFull;
+  const details = [car.engine, car.fuel, car.body, car.years].filter(Boolean).join(' · ');
 
   function toggle() {
     if (picked) {
@@ -34,12 +35,19 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
         disabled && styles.disabled,
       ]}>
       <View style={styles.text}>
-        <ThemedText type="smallBold">
-          {car.make} {car.model}
-        </ThemedText>
-        <ThemedText type="caption" themeColor="textSecondary">
-          {car.engine} · {car.fuel} · {car.body} · {car.years}
-        </ThemedText>
+        <ThemedText type="smallBold">{carName(car)}</ThemedText>
+        {details ? (
+          <ThemedText type="caption" themeColor="textSecondary">
+            {details}
+          </ThemedText>
+        ) : null}
+        {car.sources && car.sources.length > 0 ? (
+          <ThemedText type="caption" style={{ color: car.sources.length >= 3 ? theme.tint : theme.textSecondary }}>
+            {car.sources.length >= 3 ? '✓ ' : ''}
+            {car.sources.length === 1 ? 'Found in 1 source' : `Confirmed by ${car.sources.length} sources`}:{' '}
+            {car.sources.join(', ')}
+          </ThemedText>
+        ) : null}
       </View>
       <Icon
         ios={picked ? 'checkmark.circle.fill' : 'plus.circle'}

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { CarRow } from '@/components/car-row';
@@ -8,16 +8,34 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { MAX_CARS, useCompare } from '@/context/compare-context';
-import { searchCars } from '@/data/cars';
+import { CARS, searchCars, type Car } from '@/data/cars';
+import { useCarSearch } from '@/hooks/use-car-search';
 import { useTheme } from '@/hooks/use-theme';
 
 // The car picker. It slides up over the tabs (a "modal").
-// Type to filter the list; tap a car to add or remove it.
+// Type any car name: we ask several online sources and show what they agree on.
 export default function PickCarScreen() {
   const theme = useTheme();
-  const { cars } = useCompare();
+  const { cars, addCar, hasCar, isFull } = useCompare();
   const [query, setQuery] = useState('');
-  const results = searchCars(query);
+  const typed = query.trim();
+  const search = useCarSearch(query);
+
+  // What to show:
+  // - nothing typed yet: our starter list
+  // - online search worked: its results
+  // - online search failed: our starter list, filtered by what was typed
+  const online = search.data !== null;
+  const results: Car[] = typed.length < 2 ? CARS : online ? search.data!.results : searchCars(typed);
+  const waiting = typed.length >= 2 && search.loading;
+  const showCustom = typed.length >= 2 && !waiting && results.length === 0;
+  const customCar: Car = {
+    id: `typed-${typed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    make: '',
+    model: typed,
+  };
+
+  const failedSources = search.data?.sources.filter((s) => s.status === 'failed') ?? [];
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -27,16 +45,18 @@ export default function PickCarScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search make or model, e.g. Golf"
+            placeholder="Type a car, e.g. Audi A3"
             placeholderTextColor={theme.textSecondary}
             autoFocus
             autoCorrect={false}
             style={[styles.input, { color: theme.text }]}
           />
+          {waiting ? <ActivityIndicator color={theme.tint} /> : null}
         </View>
 
         <ThemedText type="caption" themeColor="textSecondary">
           {cars.length} of {MAX_CARS} picked
+          {typed.length < 2 ? ' · starter list, type to search online' : ''}
         </ThemedText>
 
         <FlatList
@@ -45,10 +65,49 @@ export default function PickCarScreen() {
           renderItem={({ item }) => <CarRow car={item} />}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            typed.length >= 2 && search.failed ? (
+              <ThemedText type="caption" themeColor="textSecondary">
+                Online search isn&apos;t reachable right now, so this is the starter list only.
+              </ThemedText>
+            ) : undefined
+          }
           ListEmptyComponent={
-            <ThemedText themeColor="textSecondary" style={styles.noResults}>
-              No cars match “{query}” yet. We are starting with a short list of popular models.
-            </ThemedText>
+            waiting ? (
+              <ThemedText themeColor="textSecondary" style={styles.noResults}>
+                Checking online sources…
+              </ThemedText>
+            ) : undefined
+          }
+          ListFooterComponent={
+            <View style={styles.footer}>
+              {showCustom ? (
+                <View style={styles.custom}>
+                  <ThemedText themeColor="textSecondary" style={styles.noResults}>
+                    None of our sources know “{typed}”. You can still add it as typed, but we
+                    can&apos;t confirm it exists.
+                  </ThemedText>
+                  <Button
+                    label={`Add “${typed}” as typed`}
+                    variant="primary"
+                    disabled={hasCar(customCar.id) || isFull}
+                    onPress={() => addCar(customCar)}
+                  />
+                </View>
+              ) : null}
+              {online ? (
+                <ThemedText type="caption" themeColor="textSecondary">
+                  Sources checked:{' '}
+                  {search.data!.sources
+                    .map((s) => `${s.name} ${s.status === 'ok' ? '✓' : '✗ unavailable'}`)
+                    .join(' · ')}
+                  . Fetched {new Date(search.data!.fetchedAt).toLocaleTimeString('en-IE')}.
+                  {failedSources.length > 0
+                    ? ' Results may be incomplete while a source is down.'
+                    : ''}
+                </ThemedText>
+              ) : null}
+            </View>
           }
         />
 
@@ -80,8 +139,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    outlineWidth: 0, // hides the browser's focus box; the rounded box already shows focus
     fontSize: 16,
+    outlineWidth: 0, // hides the browser's focus box; the rounded box already shows focus
     paddingVertical: Spacing.three - Spacing.one,
   },
   list: {
@@ -90,6 +149,13 @@ const styles = StyleSheet.create({
   },
   noResults: {
     textAlign: 'center',
-    paddingVertical: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
+  custom: {
+    gap: Spacing.one,
+  },
+  footer: {
+    gap: Spacing.three,
+    paddingTop: Spacing.two,
   },
 });

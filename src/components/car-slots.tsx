@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { MAX_CARS, useCompare } from '@/context/compare-context';
+import { carName } from '@/data/cars';
 import { useTheme } from '@/hooks/use-theme';
 
 // Three boxes side by side: a picked car fills a box, an empty box says "Add car".
@@ -22,20 +23,22 @@ export function CarSlots() {
           <View
             key={car.id}
             style={[styles.slot, { backgroundColor: theme.card, borderColor: theme.tint }]}>
-            <ThemedText type="caption" themeColor="textSecondary">
+            <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
               {car.make}
             </ThemedText>
-            <ThemedText type="smallBold" numberOfLines={1}>
+            <ThemedText type="smallBold" numberOfLines={2}>
               {car.model}
             </ThemedText>
-            <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-              {car.engine}
-            </ThemedText>
+            {car.engine ? (
+              <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
+                {car.engine}
+              </ThemedText>
+            ) : null}
             <Pressable
               onPress={() => removeCar(car.id)}
               hitSlop={8}
               style={styles.remove}
-              accessibilityLabel={`Remove ${car.make} ${car.model}`}>
+              accessibilityLabel={`Remove ${carName(car)}`}>
               <Icon ios="xmark.circle.fill" material="cancel" size={18} color={theme.textSecondary} />
             </Pressable>
           </View>

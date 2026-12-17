@@ -7,6 +7,7 @@ import { CarSlots } from '@/components/car-slots';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { carName } from '@/data/cars';
 import { useCompare } from '@/context/compare-context';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -36,7 +37,7 @@ export default function CompareScreen() {
             <View style={styles.labelCell} />
             {cars.map((car) => (
               <ThemedText key={car.id} type="smallBold" style={styles.cell} numberOfLines={2}>
-                {car.make} {car.model}
+                {carName(car)}
               </ThemedText>
             ))}
           </View>
