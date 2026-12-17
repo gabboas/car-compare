@@ -174,12 +174,7 @@ export function ResearchSources({ cars, research }: { cars: Car[]; research: Res
           <Card key={car.id}>
             <ThemedText type="heading">{carName(car)}: live research</ThemedText>
             {entry?.loading && <ResearchPulse carName={carName(car)} />}
-            {entry?.code === 'no_key' && (
-              <ThemedText type="small" themeColor="textSecondary">
-                Live research is switched off: the server has no ANTHROPIC_API_KEY. Add it to the .env file and restart
-                (see the README). Until then you see our estimates, or an estimate from the brand and car type for cars we have no data on.
-              </ThemedText>
-            )}
+            {entry?.code === 'no_key' && <ResearchPulse carName={carName(car)} waitingForKey />}
             {entry?.error && entry.code !== 'no_key' && (
               <ThemedText type="small" themeColor="textSecondary">
                 Live research unavailable ({entry.error}). Showing our estimates.

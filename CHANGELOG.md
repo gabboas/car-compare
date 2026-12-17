@@ -7,7 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ### Added
 - Best pick spotlight on Compare: the winner with overall score and what it is best at (reliability, comfort, power and cheap parts count equally).
-- Animation while the AI researches a car, with step-by-step status text.
+- Animation while the AI researches a car: a small robot reading a book, with step-by-step status text.
 
 ### Fixed
 - Cars outside the starter list (like the Audi A3) no longer show "No data": without live research they get a clearly labelled estimate from brand, body type and fuel, and the screen says when the server has no ANTHROPIC_API_KEY.
