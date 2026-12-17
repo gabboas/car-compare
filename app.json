@@ -26,6 +26,12 @@
     "plugins": [
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Car Compare uses your location only to show parts prices and car rules for your country."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#0E4D45",

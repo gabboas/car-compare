@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -8,17 +9,41 @@ import { CarSlots } from '@/components/car-slots';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { RowDetails, GoodToKnow, type RowKey } from '@/components/row-details';
+import { CAR_DETAILS } from '@/data/car-details';
 import { carName } from '@/data/cars';
 import { useCompare } from '@/context/compare-context';
+import { useCountry } from '@/hooks/use-country';
 import { useCarReviews } from '@/hooks/use-car-reviews';
 import { useTheme } from '@/hooks/use-theme';
 
-// The rows of the comparison table. Values come later (roadmap steps 3 to 5).
-const ROWS = ['Maintenance estimate', 'Reliability', 'Power', 'Comfort'];
+// The rows of the comparison table. Tap a row to see the details behind it.
+const ROWS: { key: RowKey; label: string }[] = [
+  { key: 'maintenance', label: 'Maintenance estimate' },
+  { key: 'reliability', label: 'Reliability' },
+  { key: 'power', label: 'Power' },
+  { key: 'comfort', label: 'Comfort' },
+];
+
+// The short value shown in a table cell.
+function cellValue(key: RowKey, carId: string, currency: string, rate: number) {
+  const d = CAR_DETAILS[carId];
+  if (!d) return 'No data yet';
+  const money = (n: number) => `${currency}${Math.round(n * rate)}`;
+  if (key === 'maintenance') {
+    const low = d.parts.reduce((t, [, r]) => t + r[0], 0);
+    const high = d.parts.reduce((t, [, r]) => t + r[1], 0);
+    return `${money(low)}–${money(high)}`;
+  }
+  if (key === 'power') return `${d.hp} hp`;
+  return `${d[key].score} / 10`;
+}
 
 export default function CompareScreen() {
   const theme = useTheme();
   const { cars } = useCompare();
+  const [open, setOpen] = useState<RowKey>('maintenance');
+  const { country, status, locate } = useCountry();
   const reviews = useCarReviews(cars.length >= 2 ? cars : []);
 
   return (
@@ -44,20 +69,51 @@ export default function CompareScreen() {
               </ThemedText>
             ))}
           </View>
-          {ROWS.map((label) => (
-            <View key={label} style={[styles.row, { borderBottomColor: theme.border }]}>
+          {ROWS.map(({ key, label }) => (
+            <Pressable
+              key={key}
+              onPress={() => setOpen(key)}
+              accessibilityRole="button"
+              accessibilityLabel={`Show details for ${label}`}
+              style={[
+                styles.row,
+                { borderBottomColor: theme.border },
+                open === key && { backgroundColor: theme.background },
+              ]}>
               <ThemedText type="caption" themeColor="textSecondary" style={styles.labelCell}>
-                {label}
+                {label} ›
               </ThemedText>
               {cars.map((car) => (
-                <ThemedText key={car.id} type="small" themeColor="textSecondary" style={styles.cell}>
-                  Coming soon
+                <ThemedText key={car.id} type="small" style={styles.cell}>
+                  {cellValue(key, car.id, country.currency, country.rate)}
                 </ThemedText>
               ))}
-            </View>
+            </Pressable>
           ))}
         </Card>
       )}
+
+      {cars.length >= 2 && (
+        <Card>
+          <ThemedText type="small">
+            Prices for {country.name} ({country.currency}).
+            {status === 'guess' && ' Guessed from your phone language.'}
+            {status === 'denied' && ' Location was not allowed, so this is a guess.'}
+            {status === 'unsupported' && " We don't have data for your country yet, showing Ireland-based estimates."}
+          </ThemedText>
+          <Button
+            label={status === 'locating' ? 'Locating…' : 'Use my location'}
+            onPress={locate}
+            disabled={status === 'locating'}
+          />
+          <ThemedText type="caption" themeColor="textSecondary">
+            Tap a row above for the parts, prices and reasons behind it. Your location stays on your device.
+          </ThemedText>
+        </Card>
+      )}
+
+      {cars.length >= 2 && <RowDetails row={open} cars={cars} country={country} />}
+      {cars.length >= 2 && <GoodToKnow cars={cars} country={country} />}
 
       {cars.length >= 2 &&
         cars.map((car) => {
