@@ -11,7 +11,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { RowDetails, GoodToKnow, ResearchSources, detailsFor, price, type ResearchMap, type RowKey } from '@/components/row-details';
-import { carName } from '@/data/cars';
+import { carName, type Car } from '@/data/cars';
 import type { Country } from '@/data/countries';
 import { useCompare } from '@/context/compare-context';
 import { useCountry } from '@/hooks/use-country';
@@ -28,9 +28,9 @@ const ROWS: { key: RowKey; label: string }[] = [
 ];
 
 // The short value shown in a table cell.
-function cellValue(key: RowKey, carId: string, country: Country, research: ResearchMap) {
-  const d = detailsFor(carId, research);
-  if (research[carId]?.loading) return 'Researching…';
+function cellValue(key: RowKey, car: Car, country: Country, research: ResearchMap) {
+  const d = detailsFor(car, research);
+  if (research[car.id]?.loading) return 'Researching…';
   if (key === 'maintenance') {
     const low = d.parts.reduce((t, [, r]) => t + r[0], 0);
     const high = d.parts.reduce((t, [, r]) => t + r[1], 0);
@@ -87,7 +87,7 @@ export default function CompareScreen() {
               </ThemedText>
               {cars.map((car) => (
                 <ThemedText key={car.id} type="small" style={styles.cell}>
-                  {cellValue(key, car.id, country, research)}
+                  {cellValue(key, car, country, research)}
                 </ThemedText>
               ))}
             </Pressable>

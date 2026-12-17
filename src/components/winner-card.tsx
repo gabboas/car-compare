@@ -13,7 +13,7 @@ export function WinnerCard({ cars, country, research }: { cars: Car[]; country: 
   if (cars.some((c) => research[c.id]?.loading)) return null;
 
   const inputs = cars.map((car) => {
-    const d = detailsFor(car.id, research);
+    const d = detailsFor(car, research);
     return {
       id: car.id,
       name: carName(car),
@@ -24,13 +24,9 @@ export function WinnerCard({ cars, country, research }: { cars: Car[]; country: 
       generic: d.generic,
     };
   });
-  const known = inputs.filter((i) => !i.generic);
-  // A winner needs real data for at least 2 cars, otherwise it would be a guess.
-  if (known.length < 2) return null;
-
-  const ranked = rankCars(known);
+  const ranked = rankCars(inputs);
   const [winner, ...others] = ranked;
-  const skipped = inputs.length - known.length;
+  const guessed = inputs.filter((i) => i.generic).length;
 
   return (
     <View style={styles.card} accessibilityRole="summary">
@@ -52,7 +48,7 @@ export function WinnerCard({ cars, country, research }: { cars: Car[]; country: 
       <ThemedText type="caption" style={styles.dim}>
         How it is worked out: reliability, comfort, power and cheap parts count equally, each scaled to 10. Your own needs
         may differ, so read the details below.
-        {skipped > 0 ? ` ${skipped} car(s) left out: no data yet.` : ''}
+        {guessed > 0 ? ` ${guessed} car(s) only have brand-based estimates, so treat this pick as a rough guide until live research is on.` : ''}
       </ThemedText>
     </View>
   );

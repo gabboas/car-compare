@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { CAR_DETAILS, GENERIC_DETAILS, type Range } from '@/data/car-details';
+import { CAR_DETAILS, estimateDetails, type Range } from '@/data/car-details';
 import type { ResearchEntry } from '@/hooks/use-car-research';
 import { ResearchPulse } from '@/components/research-pulse';
 import { ExternalLink } from '@/components/external-link';
@@ -15,9 +15,9 @@ export type ResearchMap = Record<string, ResearchEntry>;
 
 // Details for one car: live research if we have it, otherwise our hand-written estimate.
 // `live` tells the screen which one it is so it can label the numbers honestly.
-export function detailsFor(carId: string, research: ResearchMap) {
-  const r = research[carId]?.data;
-  const est = CAR_DETAILS[carId];
+export function detailsFor(car: Car, research: ResearchMap) {
+  const r = research[car.id]?.data;
+  const est = CAR_DETAILS[car.id];
   if (r) {
     const parts: [string, Range][] = r.parts.map((p) => [p.label, [p.low, p.high]]);
     return {
@@ -36,8 +36,8 @@ export function detailsFor(carId: string, research: ResearchMap) {
     live: false as const,
     generic: !est,
     symbol: null,
-    ...(est ?? GENERIC_DETAILS),
-    reliability: { ...(est ?? GENERIC_DETAILS).reliability, recalls: [] as string[] },
+    ...(est ?? estimateDetails(car.make, car.body, car.fuel)),
+    reliability: { ...(est ?? estimateDetails(car.make, car.body, car.fuel)).reliability, recalls: [] as string[] },
     research: null,
   };
 }
@@ -77,7 +77,7 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
         {info.how} Cars marked Live research were researched on the web just now; the rest are our rough estimates for {country.name}.
       </ThemedText>
       {cars.map((car) => {
-        const d = detailsFor(car.id, research);
+        const d = detailsFor(car, research);
         const loading = research[car.id]?.loading;
         return (
           <View key={car.id} style={styles.car}>
@@ -88,7 +88,7 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
                 : loading
                   ? 'Researching online…'
                   : d?.generic
-                    ? 'Generic average, not specific to this car'
+                    ? 'Estimated from the brand and car type, not this exact car'
                     : d
                       ? 'Rough estimate'
                       : ''}
@@ -177,7 +177,7 @@ export function ResearchSources({ cars, research }: { cars: Car[]; research: Res
             {entry?.code === 'no_key' && (
               <ThemedText type="small" themeColor="textSecondary">
                 Live research is switched off: the server has no ANTHROPIC_API_KEY. Add it to the .env file and restart
-                (see the README). Until then you see our estimates, or a generic average for cars we have no data on.
+                (see the README). Until then you see our estimates, or an estimate from the brand and car type for cars we have no data on.
               </ThemedText>
             )}
             {entry?.error && entry.code !== 'no_key' && (
