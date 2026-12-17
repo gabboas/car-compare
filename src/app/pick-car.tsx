@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { BudgetCard } from '@/components/budget-card';
 import { Button } from '@/components/button';
@@ -11,6 +11,7 @@ import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { checkBudget, useBudget } from '@/context/budget-context';
 import { MAX_CARS, useCompare } from '@/context/compare-context';
 import { useCountry } from '@/hooks/use-country';
+import { suggestModels } from '@/data/car-database';
 import { CARS, searchCars, type Car } from '@/data/cars';
 import { useCarSearch } from '@/hooks/use-car-search';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,6 +24,8 @@ export default function PickCarScreen() {
   const [query, setQuery] = useState('');
   const typed = query.trim();
   const search = useCarSearch(query);
+  // Word prediction: model names that start with what was typed. Tap one to fill the box.
+  const suggestions = suggestModels(typed);
 
   // What to show:
   // - nothing typed yet: our starter list
@@ -62,9 +65,22 @@ export default function PickCarScreen() {
           {waiting ? <ActivityIndicator color={theme.tint} /> : null}
         </View>
 
+        {suggestions.length > 0 && (
+          <View style={styles.suggestions}>
+            {suggestions.map((name) => (
+              <Pressable
+                key={name}
+                onPress={() => setQuery(name)}
+                accessibilityRole="button"
+                style={[styles.suggestion, { borderColor: theme.tint, backgroundColor: theme.card }]}>
+                <ThemedText type="caption" style={{ color: theme.tint, fontWeight: '600' }}>{name}</ThemedText>
+              </Pressable>
+            ))}
+          </View>
+        )}
+
         <ThemedText type="caption" themeColor="textSecondary">
           {cars.length} of {MAX_CARS} picked
-          {typed.length < 2 ? ' · starter list, type to search online' : ''}
         </ThemedText>
 
         <FlatList
@@ -78,16 +94,14 @@ export default function PickCarScreen() {
               <BudgetCard />
               {hidden > 0 && (
                 <ThemedText type="caption" themeColor="textSecondary">
-                  {hidden} car(s) hidden because they are outside your budget.
+                  {hidden} hidden by budget.
                 </ThemedText>
               )}
             {typed.length >= 2 && search.error ? (
               <View style={[styles.warning, { borderColor: theme.border, backgroundColor: theme.card }]}>
-                <ThemedText type="smallBold">Online search isn&apos;t working</ThemedText>
+                <ThemedText type="smallBold">Online search is down</ThemedText>
                 <ThemedText type="caption" themeColor="textSecondary">
-                  Problem: {search.error}. Showing the starter list only. Make sure the dev server is
-                  running (`npx expo start`, restarted after updating) and, on a phone, that the phone
-                  and computer are on the same Wi-Fi.
+                  {search.error}. Showing the starter list. Check the dev server is running and the phone is on the same Wi-Fi.
                 </ThemedText>
               </View>
             ) : null}
@@ -96,7 +110,7 @@ export default function PickCarScreen() {
           ListEmptyComponent={
             waiting ? (
               <ThemedText themeColor="textSecondary" style={styles.noResults}>
-                Checking online sources…
+                Searching…
               </ThemedText>
             ) : undefined
           }
@@ -105,10 +119,7 @@ export default function PickCarScreen() {
               {showCustom ? (
                 <View style={styles.custom}>
                   <ThemedText themeColor="textSecondary" style={styles.noResults}>
-                    {search.error
-                      ? `The starter list doesn't have “${typed}” and online search isn't working right now.`
-                      : `None of our sources know “${typed}”.`}{' '}
-                    You can still add it as typed, but we can&apos;t confirm it exists.
+                    {search.error ? `“${typed}” isn't in the starter list.` : `No source knows “${typed}”.`} You can add it as typed (unconfirmed).
                   </ThemedText>
                   <Button
                     label={`Add “${typed}” as typed`}
@@ -120,14 +131,9 @@ export default function PickCarScreen() {
               ) : null}
               {online ? (
                 <ThemedText type="caption" themeColor="textSecondary">
-                  Sources checked:{' '}
-                  {search.data!.sources
-                    .map((s) => `${s.name} ${s.status === 'ok' ? '✓' : '✗ unavailable'}`)
-                    .join(' · ')}
-                  . Fetched {new Date(search.data!.fetchedAt).toLocaleTimeString('en-IE')}.
-                  {failedSources.length > 0
-                    ? ' Results may be incomplete while a source is down.'
-                    : ''}
+                  Sources: {search.data!.sources.map((s) => `${s.name} ${s.status === 'ok' ? '✓' : '✗'}`).join(' · ')} ·{' '}
+                  {new Date(search.data!.fetchedAt).toLocaleTimeString('en-IE')}
+                  {failedSources.length > 0 ? ' · may be incomplete' : ''}
                 </ThemedText>
               ) : null}
             </View>
@@ -166,6 +172,8 @@ const styles = StyleSheet.create({
     outlineWidth: 0, // hides the browser's focus box; the rounded box already shows focus
     paddingVertical: Spacing.three - Spacing.one,
   },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
+  suggestion: { borderWidth: 1.5, cursor: 'pointer', borderRadius: Radius.pill, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
   list: {
     gap: Spacing.two,
     paddingVertical: Spacing.two,

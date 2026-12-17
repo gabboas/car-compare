@@ -21,19 +21,19 @@ const FEATURES = [
     ios: 'wrench.and.screwdriver',
     material: 'build',
     title: 'Running costs',
-    text: 'Prices for brake pads, discs, tyres, battery and clutch or timing belt.',
+    text: 'Brakes, tyres, battery, clutch.',
   },
   {
     ios: 'checkmark.shield',
     material: 'verified_user',
     title: 'Reliability',
-    text: 'How often those parts fail, plus owner review signals.',
+    text: 'Failure rates and owner signals.',
   },
   {
     ios: 'gauge.with.dots.needle.67percent',
     material: 'speed',
     title: 'Power and comfort',
-    text: 'Official power figures and a clear comfort score.',
+    text: 'Official hp and a comfort score.',
   },
 ];
 
@@ -51,7 +51,7 @@ export default function SearchScreen() {
   return (
     <Screen
       title="Car vs Banger"
-      subtitle="See the real cost of owning a used car in Ireland"
+      subtitle="Real cost of owning a used car"
       header={
         // Looks like a search box, but opens the car picker when tapped.
         <Pressable
@@ -70,7 +70,7 @@ export default function SearchScreen() {
       <Card>
         <ThemedText type="heading">Your comparison</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Pick 2 or 3 cars to compare side by side.
+          Pick 2 or 3 cars.
         </ThemedText>
         <CarSlots />
         <Button
@@ -84,7 +84,7 @@ export default function SearchScreen() {
         <ThemedText type="heading">Popular in Ireland</ThemedText>
         {popular.length === 0 && (
           <ThemedText type="small" themeColor="textSecondary">
-            No popular cars fit this budget. Try a higher limit.
+            None fit. Raise the budget.
           </ThemedText>
         )}
         {popular.map((car) => (

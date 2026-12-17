@@ -9,23 +9,23 @@ import { ThemedText } from '@/components/themed-text';
 const SECTIONS = [
   {
     title: 'Maintenance estimate',
-    text: 'We add up current prices for about five parts that are commonly replaced: brake pads, brake discs, tyres, battery, and a clutch kit or timing belt. Prices come from Irish and European parts shops.',
+    text: 'We add up prices of 5 common parts: brake pads, discs, tyres, battery, clutch or timing belt.',
   },
   {
     title: 'Reliability',
-    text: 'Based partly on how often those parts fail and what they cost, plus signals from owner reviews. We will always show what went into the score.',
+    text: 'Part failure rates and costs, plus owner signals. We show what went in.',
   },
   {
     title: 'Power',
-    text: 'A plain number (hp and kW) from the official manufacturer specs.',
+    text: 'hp and kW from official specs.',
   },
   {
     title: 'Comfort',
-    text: 'There is no single official number for comfort, so we build our own score from the specs and show exactly how.',
+    text: 'No official number exists, so we score it ourselves and show how.',
   },
   {
     title: 'Where the numbers come from',
-    text: 'Every number shows its source and when it was last checked. For full road tests we link to the original reviews rather than copying them.',
+    text: 'Each number shows its source and date. Full road tests are linked, not copied.',
   },
 ];
 
@@ -39,7 +39,7 @@ const STORY = [
 
 export default function GuideScreen() {
   return (
-    <Screen title="How it works" subtitle="How we work out every score">
+    <Screen title="How it works" subtitle="How we score">
       <Card>
         <ThemedText type="heading">Why I made this app</ThemedText>
         {STORY.map((paragraph) => (
