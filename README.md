@@ -1,4 +1,8 @@
-# Welcome to your Expo app 👋
+# Car vs Banger
+
+Compare up to 3 used cars on real cost of ownership, power and comfort. Built with Expo (web and Android).
+
+## Expo setup
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 

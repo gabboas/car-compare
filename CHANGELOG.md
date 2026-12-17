@@ -5,6 +5,9 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 
+### Changed
+- App renamed to "Car vs Banger" (the car you want to drive vs the banger you walk away from). Slug, scheme and repo name unchanged.
+
 ### Added
 - "Why I made this app" story at the top of How it works (draft wording, to be replaced with Gabriel's own reasons).
 - Budget card (used or new, minimum and maximum): filters search results, the car picker and Top choices. Prices are rough estimates for Ireland from our database; cars without a price are still shown.

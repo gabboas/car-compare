@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Car Compare",
+    "name": "Car vs Banger",
     "slug": "car-compare",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -28,7 +28,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Car Compare uses your location only to show parts prices and car rules for your country."
+          "locationWhenInUsePermission": "Car vs Banger uses your location only to show parts prices and car rules for your country."
         }
       ],
       [

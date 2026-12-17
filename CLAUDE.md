@@ -1,4 +1,4 @@
-# Car Compare
+# Car vs Banger (repo: car-compare)
 
 @AGENTS.md
 
