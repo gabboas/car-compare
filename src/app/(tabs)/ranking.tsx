@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { BudgetCard } from '@/components/budget-card';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { checkBudget, useBudget } from '@/context/budget-context';
 import { useCompare } from '@/context/compare-context';
 import { DATABASE_SIZE, DATABASE_UPDATED, topChoices } from '@/data/car-database';
 import { useCountry } from '@/hooks/use-country';
@@ -14,7 +16,9 @@ import { useCountry } from '@/hooks/use-country';
 export default function RankingScreen() {
   const { country, status, locate } = useCountry();
   const { addCar, hasCar, isFull } = useCompare();
-  const top = topChoices(country);
+  const { budget } = useBudget();
+  // Models with no price in our database are kept; ones clearly outside the budget are left out.
+  const top = topChoices(country, 10, (make, model) => checkBudget(make, model, budget, country).fits !== 'no');
 
   return (
     <Screen title="Top choices" subtitle={`The 10 best used cars for ${country.name}`}>
@@ -31,6 +35,14 @@ export default function RankingScreen() {
         </ThemedText>
       </Card>
 
+      <BudgetCard />
+
+      {top.length === 0 && (
+        <Card>
+          <ThemedText type="small">No models fit this budget. Try a higher limit.</ThemedText>
+        </Card>
+      )}
+
       {top.map((car, i) => (
         <Card key={car.id}>
           <View style={styles.head}>
@@ -43,6 +55,9 @@ export default function RankingScreen() {
             Reliability {car.reliability} · Comfort {car.comfort} · Power {car.hp} hp · Parts about {country.currency}
             {Math.round(car.partsCost)} for 5
             {car.bestAt.length > 0 ? ` · Best at: ${car.bestAt.join(', ').toLowerCase()}` : ''}
+          </ThemedText>
+          <ThemedText type="caption" themeColor="textSecondary">
+            {checkBudget(car.make, car.model, budget, country).label}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {car.details.reliability.opinion}
@@ -66,7 +81,7 @@ export default function RankingScreen() {
           score as the best pick on the Compare tab. Reliability, comfort, power and cheap parts count equally, each scaled to 10 (power against
           the strongest car in the list, parts cost against the cheapest). Reliability and comfort are our own scores from general public
           reputation, parts prices are rough, and power is the typical figure for the model. It is a guide, not a verdict: your needs may differ,
-          and the list only covers the models we have added so far.
+          your budget filters the list, and it only covers the models we have added so far.
         </ThemedText>
       </Card>
     </Screen>
