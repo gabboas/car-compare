@@ -130,3 +130,21 @@ export function databaseDetails(make: string, model: string): CarDetails | undef
   const m = find(make, model);
   return m ? build(m) : undefined;
 }
+
+/**
+ * If `model` is a variant of a database model of the same make ("A3 e-tron" -> "A3"),
+ * returns the plain database model name; otherwise undefined.
+ */
+export function baseModelName(make: string, model: string): string | undefined {
+  const mk = norm(make);
+  const md = norm(model);
+  let best: Model | undefined;
+  for (const m of MODELS) {
+    if (norm(m.make) !== mk) continue;
+    for (const name of [m.model, ...(m.match ?? [])]) {
+      const n = norm(name);
+      if ((md === n || md.startsWith(n + ' ')) && (!best || n.length > norm(best.model).length)) best = m;
+    }
+  }
+  return best?.model;
+}
