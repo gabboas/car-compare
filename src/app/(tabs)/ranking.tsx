@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { BudgetCard } from '@/components/budget-card';
 import { Button } from '@/components/button';
-import { Car3D } from '@/components/car-3d';
+import { CarPhoto } from '@/components/car-photo';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -51,8 +51,8 @@ export default function RankingScreen() {
               {car.ideal && <ThemedText type="smallBold">Best buy: {car.ideal[0]}–{car.ideal[1]}</ThemedText>}
               <ThemedText type="smallBold">{car.overall.toFixed(1)} / 10</ThemedText>
             </View>
-            <Car3D name={`${car.make} ${car.model}`} shape={car.size} />
           </View>
+          <CarPhoto make={car.make} model={car.model} shape={car.size} />
           <ThemedText type="caption" themeColor="textSecondary">
             Reliability {car.reliability} · Comfort {car.comfort} · {car.hp} hp · Parts {country.currency}
             {Math.round(car.partsCost)}

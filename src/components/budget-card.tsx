@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Pop, Radius, Spacing } from '@/constants/theme';
 import { useBudget } from '@/context/budget-context';
 import { useCountry } from '@/hooks/use-country';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,7 +22,7 @@ export function BudgetCard() {
       key={label}
       onPress={onPress}
       accessibilityRole="button"
-      style={[styles.chip, { borderColor: theme.tint, backgroundColor: active ? theme.tint : 'transparent' }]}>
+      style={[styles.chip, { borderColor: theme.tint, backgroundColor: active ? theme.tint : theme.card }, Pop]}>
       <ThemedText type="caption" style={{ color: active ? '#fff' : theme.tint, fontWeight: '600' }}>
         {label}
       </ThemedText>

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Brand, Pop, Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
 import { useBudget, checkBudget } from '@/context/budget-context';
 import { carName, type Car } from '@/data/cars';
@@ -57,12 +57,14 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
           </ThemedText>
         ) : null}
       </View>
-      <Icon
-        ios={picked ? 'checkmark.circle.fill' : 'plus.circle'}
-        material={picked ? 'check_circle' : 'add_circle'}
-        size={26}
-        color={picked ? theme.tint : theme.textSecondary}
-      />
+      <View style={[styles.addBtn, { backgroundColor: picked ? theme.tint : Brand.accent }]}>
+        <Icon
+          ios={picked ? 'checkmark' : 'plus'}
+          material={picked ? 'check' : 'add'}
+          size={22}
+          color={picked ? '#fff' : Brand.onAccent}
+        />
+      </View>
     </Pressable>
   );
 }
@@ -76,6 +78,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
     borderWidth: 1,
   },
+  addBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', ...Pop },
   text: {
     flex: 1,
     gap: Spacing.half,

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Pop, Radius, Spacing } from '@/constants/theme';
 import { MAX_CARS, useCompare } from '@/context/compare-context';
 import { carName } from '@/data/cars';
 import { useTheme } from '@/hooks/use-theme';
@@ -49,7 +49,8 @@ export function CarSlots() {
             style={({ pressed }) => [
               styles.slot,
               styles.empty,
-              { borderColor: theme.border },
+              { borderColor: theme.tint, backgroundColor: theme.card },
+              Pop,
               pressed && styles.pressed,
             ]}>
             <Icon ios="plus" material="add" size={22} color={theme.tint} />
@@ -77,7 +78,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   empty: {
-    borderStyle: 'dashed',
     alignItems: 'center',
     gap: Spacing.one,
   },
