@@ -8,9 +8,10 @@ import { ExternalLink } from '@/components/external-link';
 import { CarSlots } from '@/components/car-slots';
 import { WinnerCard } from '@/components/winner-card';
 import { Screen } from '@/components/screen';
+import { VersionPicker } from '@/components/version-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { RowDetails, GoodToKnow, ResearchSources, detailsFor, price, type ResearchMap, type RowKey } from '@/components/row-details';
+import { RowDetails, GoodToKnow, ResearchSources, detailsFor, powerText, price, type ResearchMap, type RowKey } from '@/components/row-details';
 import { carName, type Car } from '@/data/cars';
 import type { Country } from '@/data/countries';
 import { useCompare } from '@/context/compare-context';
@@ -37,7 +38,7 @@ function cellValue(key: RowKey, car: Car, country: Country, research: ResearchMa
     const high = d.parts.reduce((t, [, r]) => t + r[1], 0);
     return price([low, high], country, d.live, d.symbol).replace(' to ', '–');
   }
-  if (key === 'power') return d.hp === null ? '?' : `${d.hp} hp`;
+  if (key === 'power') return d.official && d.official.hpRange[1] - d.official.hpRange[0] >= 10 && d.hp === d.official.hp ? `${d.official.hpRange[0]}–${d.official.hpRange[1]} hp` : powerText(d);
   return `${d[key].score} / 10`;
 }
 
@@ -118,6 +119,7 @@ export default function CompareScreen() {
         </Card>
       )}
 
+      {cars.length >= 2 && <VersionPicker cars={cars} />}
       {cars.length >= 2 && <WinnerCard cars={cars} country={country} research={research} />}
       {cars.length >= 2 && <RowDetails row={open} cars={cars} country={country} research={research} />}
       {cars.length >= 2 && <GoodToKnow cars={cars} country={country} research={research} />}
