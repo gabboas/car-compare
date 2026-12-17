@@ -25,6 +25,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="square.split.2x1" md="compare_arrows" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="ranking">
+        <NativeTabs.Trigger.Label>Top choices</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="trophy" md="emoji_events" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="guide">
         <NativeTabs.Trigger.Label>How it works</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="info.circle" md="info" />
