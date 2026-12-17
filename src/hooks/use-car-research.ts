@@ -2,8 +2,16 @@ import { useEffect, useState } from 'react';
 
 import type { CarResearch } from '@/data/car-research';
 import type { Car } from '@/data/cars';
+import type { OfficialSpecs } from '@/server/car-official';
 
-export type ResearchEntry = { loading: boolean; data: CarResearch | null; error: string | null; code?: string };
+export type ResearchEntry = {
+  loading: boolean;
+  data: CarResearch | null;
+  error: string | null;
+  code?: string;
+  // Free official specs (RDW), filled in by the Compare screen. Undefined while loading, null if none found.
+  official?: OfficialSpecs | null;
+};
 
 // Asks our server to research each car on the Compare screen (takes 20 to 60 seconds,
 // then it is cached on the server for a day). Returns one entry per car id.

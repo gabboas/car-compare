@@ -4,6 +4,7 @@ import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { CAR_DETAILS, estimateDetails, type Range } from '@/data/car-details';
+import { databaseDetails, DATABASE_UPDATED } from '@/data/car-database';
 import type { ResearchEntry } from '@/hooks/use-car-research';
 import { ResearchPulse } from '@/components/research-pulse';
 import { ExternalLink } from '@/components/external-link';
@@ -13,32 +14,48 @@ import type { Country } from '@/data/countries';
 export type RowKey = 'maintenance' | 'reliability' | 'power' | 'comfort';
 export type ResearchMap = Record<string, ResearchEntry>;
 
-// Details for one car: live research if we have it, otherwise our hand-written estimate.
-// `live` tells the screen which one it is so it can label the numbers honestly.
+// Where a car's numbers come from, best first:
+//   live    = AI web research just now (needs the server key)
+//   dataset = our curated database of popular models (own words, rough prices)
+//   estimate = official specs where we have them, plus a brand-based estimate for the rest
+export type DataSource = 'live' | 'dataset' | 'estimate';
+
 export function detailsFor(car: Car, research: ResearchMap) {
-  const r = research[car.id]?.data;
-  const est = CAR_DETAILS[car.id];
+  const entry = research[car.id];
+  const r = entry?.data;
+  const official = entry?.official ?? null;
+  // The starter list has engine-specific numbers; other models use the curated database.
+  const curated = CAR_DETAILS[car.id] ?? databaseDetails(car.make, car.model);
   if (r) {
     const parts: [string, Range][] = r.parts.map((p) => [p.label, [p.low, p.high]]);
     return {
       live: true as const,
+      source: 'live' as DataSource,
       generic: false as const,
       symbol: r.currency === 'GBP' ? '£' : '€',
-      hp: r.hp ?? est?.hp ?? null,
-      kw: r.kw ?? est?.kw ?? null,
-      parts: parts.length ? parts : (est?.parts ?? []),
+      hp: r.hp ?? official?.hp ?? curated?.hp ?? null,
+      kw: r.kw ?? official?.kw ?? curated?.kw ?? null,
+      parts: parts.length ? parts : (curated?.parts ?? []),
       reliability: { score: r.reliability.score, opinion: r.reliability.opinion, recalls: r.reliability.recalls },
       comfort: { score: r.comfort.score, opinion: r.comfort.opinion },
       research: r,
+      official,
     };
   }
+  const base = curated ?? estimateDetails(car.make, car.body, car.fuel);
+  // Official power beats a guess, and beats a model-wide typical figure; engine-specific starter data stays.
+  const useOfficial = !!official && !CAR_DETAILS[car.id];
   return {
     live: false as const,
-    generic: !est,
+    source: (curated ? 'dataset' : 'estimate') as DataSource,
+    generic: !curated,
     symbol: null,
-    ...(est ?? estimateDetails(car.make, car.body, car.fuel)),
-    reliability: { ...(est ?? estimateDetails(car.make, car.body, car.fuel)).reliability, recalls: [] as string[] },
+    ...base,
+    hp: useOfficial ? official.hp : base.hp,
+    kw: useOfficial ? official.kw : base.kw,
+    reliability: { ...base.reliability, recalls: [] as string[] },
     research: null,
+    official,
   };
 }
 // Live prices are already in the country's currency; estimates are euro and get converted.
@@ -74,7 +91,7 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
     <Card>
       <ThemedText type="heading">{info.title}</ThemedText>
       <ThemedText type="caption" themeColor="textSecondary">
-        {info.how} Cars marked Live research were researched on the web just now; the rest are our rough estimates for {country.name}.
+        {info.how} Live research was done on the web just now. Otherwise we use our curated database or a brand-based estimate (each car says which), with official power from the Dutch registry (RDW) when available. Prices are rough, for {country.name}.
       </ThemedText>
       {cars.map((car) => {
         const d = detailsFor(car, research);
@@ -90,7 +107,7 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
                   : d?.generic
                     ? 'Estimated from the brand and car type, not this exact car'
                     : d
-                      ? 'Rough estimate'
+                      ? `Curated database (${DATABASE_UPDATED}), rough estimate`
                       : ''}
             </ThemedText>
             {!d ? (
@@ -109,9 +126,19 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
                 </ThemedText>
               </>
             ) : row === 'power' ? (
-              <ThemedText type="small">
-                {d.hp ?? '?'} hp ({d.kw ?? '?'} kW)
-              </ThemedText>
+              <>
+                <ThemedText type="small">
+                  {d.hp ?? '?'} hp ({d.kw ?? '?'} kW)
+                </ThemedText>
+                {d.official && (
+                  <ThemedText type="caption" themeColor="textSecondary">
+                    Official typical figures: {d.official.kw} kW, {d.official.fuel}
+                    {d.official.litresPer100km ? `, ${d.official.litresPer100km} L/100 km` : ''}
+                    {d.official.co2 ? `, ${d.official.co2} g/km CO2` : ''}. Source: {d.official.source} ({d.official.sampleSize} cars,
+                    fetched {new Date(d.official.fetchedAt).toLocaleDateString()}).
+                  </ThemedText>
+                )}
+              </>
             ) : (
               <>
                 <ThemedText type="small">Score: {d[row].score} / 10</ThemedText>
@@ -148,7 +175,7 @@ export function GoodToKnow({ cars, country, research }: { cars: Car[]; country: 
         </View>
       ))}
       {cars.flatMap((car) =>
-        (research[car.id]?.data?.notes ?? CAR_DETAILS[car.id]?.notes ?? []).map((n) => (
+        (research[car.id]?.data?.notes ?? (CAR_DETAILS[car.id] ?? databaseDetails(car.make, car.model))?.notes ?? []).map((n) => (
           <View key={car.id + n.title}>
             <ThemedText type="smallBold">{n.title} ({carName(car)})</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">{n.text}</ThemedText>
