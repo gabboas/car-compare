@@ -19,7 +19,7 @@ export const Brand = {
 export const Colors = {
   light: {
     text: '#14181B',
-    textSecondary: '#5B6470',
+    textSecondary: '#4A5360',
     background: '#F2F4F5', // light grey page, so white cards stand out
     card: '#FFFFFF',
     border: '#DDE2E6',
@@ -82,7 +82,7 @@ export const Radius = {
 
 // Room left at the bottom of scroll screens so the tab bar doesn't cover content.
 export const BottomTabInset = Platform.select({ ios: 50, android: 16, web: 88 }) ?? 0;
-export const MaxContentWidth = 720;
+export const MaxContentWidth = 880;
 
 // Raised look shared by every tappable control, so buttons stand out from flat text and cards.
 export const Pop = {

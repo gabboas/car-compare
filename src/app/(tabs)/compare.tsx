@@ -99,13 +99,14 @@ export default function CompareScreen() {
         <Card>
           <ThemedText type="small">
             Prices for {country.name} ({country.currency}).
-            {status === 'guess' && ' Guessed from your phone language.'}
+            {status === 'guess' && ' Guessed from your device language.'}
             {status === 'denied' && ' Location was not allowed, so this is a guess.'}
             {status === 'unsupported' && " We don't have data for your country yet, showing Ireland-based estimates."}
           </ThemedText>
           <Button
             label={status === 'locating' ? 'Locating…' : 'Use my location'}
             onPress={locate}
+            variant="secondary"
             disabled={status === 'locating'}
           />
           <ThemedText type="caption" themeColor="textSecondary">
@@ -114,8 +115,8 @@ export default function CompareScreen() {
         </Card>
       )}
 
-      {cars.length >= 2 && <VersionPicker cars={cars} />}
       {cars.length >= 2 && <WinnerCard cars={cars} country={country} official={official} />}
+      {cars.length >= 2 && <VersionPicker cars={cars} />}
       {cars.length >= 2 && <RowDetails row={open} cars={cars} country={country} official={official} />}
       {cars.length >= 2 && <GoodToKnow cars={cars} country={country} official={official} />}
 
