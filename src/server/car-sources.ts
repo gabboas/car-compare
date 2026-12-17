@@ -306,9 +306,9 @@ async function fromRdw(tokens: string[]): Promise<Candidate[]> {
       'https://opendata.rdw.nl/resource/m9d7-ebf2.json?' +
         new URLSearchParams({
           $select: 'merk,handelsbenaming,count(*) as n',
-          $where: `voertuigsoort='Personenauto' AND ${perWord}`,
+          $where: `voertuigsoort='Personenauto' AND datum_eerste_toelating>'20120101' AND ${perWord}`, // recent cars only
           $group: 'merk,handelsbenaming',
-          $having: 'count(*) > 50', // ignore one-off typos and rare imports
+          $having: 'count(*) > 100', // ignore one-off typos, rare imports and old oddities
           $order: 'n DESC',
           $limit: '60',
         }),
@@ -359,7 +359,7 @@ async function fromFuelEconomy(tokens: string[], makes: string[]): Promise<Candi
 const VARIANT_WORDS = new Set([
   ...BODY_WORDS,
   // fuel and engine
-  'HYBRID', 'PHEV', 'PLUG-IN', 'MHEV', 'DIESEL', 'PETROL', 'ELECTRIC', 'EV', 'TDI', 'TSI', 'TFSI', 'FSI', 'CDTI', 'HDI', 'DCI', 'CRDI', 'ECOBOOST', 'TURBO', 'E-TRON',
+  'HYBRID', 'PHEV', 'PLUG-IN', 'MHEV', 'DIESEL', 'PETROL', 'ELECTRIC', 'EV', 'TDI', 'TSI', 'TFSI', 'FSI', 'CDTI', 'HDI', 'DCI', 'CRDI', 'CDI', 'TDCI', 'KOMPRESSOR', 'BLUETEC', 'MULTIJET', 'VTEC', 'GDI', 'T-GDI', 'DTI', 'PURETECH', 'BLUEHDI', 'ECOBOOST', 'TURBO', 'E-TRON',
   // performance badges
   'N', 'M', 'R', 'S', 'ST', 'RS', 'GT', 'GTI', 'GTD', 'GTE', 'GTS', 'GTX', 'AMG', 'CSL', 'COMPETITION', 'PERFORMANCE', 'NISMO', 'ABARTH', 'CUPRA', 'TYPE-R', 'MPOWER',
   // drivetrain
@@ -368,7 +368,7 @@ const VARIANT_WORDS = new Set([
   'SE', 'SEL', 'LE', 'LX', 'EX', 'SPORT', 'LINE', 'EDITION', 'LIMITED', 'PREMIUM', 'BASE', 'LONG', 'RANGE', 'MAX', 'LR', 'SR', 'PRO', 'LUXURY', 'ADVANCE', 'ACTIVE',
 ]);
 const isTrimWord = (w: string) =>
-  VARIANT_WORDS.has(w.toUpperCase()) || /^\d(\.\d)?[a-z]{0,3}$/i.test(w) || /^\d{2}[a-z]{1,2}$/i.test(w) || /^\d{2,3}(kw|kwh|hp|ps)$/i.test(w);
+  VARIANT_WORDS.has(w.toUpperCase()) || /^\d\.\d[a-z]{0,3}$/i.test(w) || /^\d[a-z]{1,3}$/i.test(w) || /^\d{2}[a-z]{1,2}$/i.test(w) || /^\d{2,3}(kw|kwh|hp|ps)$/i.test(w);
 
 // Sources we trust on their own for a model name. Wikidata, NHTSA and EPA are only believed
 // when another source agrees, because they carry many trims, one-offs and motorbikes.
@@ -395,11 +395,15 @@ function collapseVariants(input: Map<string, Car>): Map<string, Car> {
     if (own) return own;
     // Strip trailing trims and badges ("Ioniq 6 N" -> "Ioniq 6"), keeping at least one word.
     const words = car.model.split(' ');
-    while (words.length > 1 && isTrimWord(words[words.length - 1])) words.pop();
+    while (words.length > 1 && /^(AMG|M|RS|GT)$/i.test(words[0])) words.shift(); // leading badge ("AMG C 63")
+    // Trailing trims, then trailing 2 to 3 digit numbers that are engine or trim codes ("CLA 180", "Defender 110").
+    while (words.length > 1 && (isTrimWord(words[words.length - 1]) || /^\d{2,3}$/.test(words[words.length - 1]) || (/^[a-z]$/i.test(words[words.length - 1]) && /\d/.test(words[words.length - 2]) ))) words.pop();
+    // Mercedes letter classes: "C" -> "C-Class".
+    if (car.make === 'Mercedes-Benz' && words.length === 1 && /^[A-Z]$/i.test(words[0])) words[0] = `${words[0].toUpperCase()}-Class`;
     const stripped = words.join(' ');
     const lower = stripped.toLowerCase();
     const shorter = cars
-      .filter((o) => o !== car && o.make === car.make && lower.startsWith(o.model.toLowerCase() + ' '))
+      .filter((o) => o !== car && o.make === car.make && lower.startsWith(o.model.toLowerCase() + ' ') && !/^\d+$/.test(lower.slice(o.model.length + 1)))
       .sort((a, b) => a.model.length - b.model.length)[0];
     return shorter ? shorter.model : stripped;
   };
@@ -426,10 +430,12 @@ function collapseVariants(input: Map<string, Car>): Map<string, Car> {
       /^[\p{L}\p{N}][\p{L}\p{N} .-]{0,24}$/u.test(car.model) && // letters, digits, space, dot, hyphen only
       words.length <= 3 &&
       !/^\d+\.\d+/.test(car.model) && // "3.0" is an engine size, not a model
+      !(words.length > 1 && words.some((w) => /^\d{3,}$/.test(w))) && // "1300 Cooper", "Special 1100"
       !words.some((w, i) => i > 0 && isTrimWord(w)); // no trim left in the middle either
+    const knownMake = [...MAKES, ...Object.values(ALIASES)].some((m) => m.toLowerCase() === car.make.toLowerCase());
     const known = !!baseModelName(car.make, car.model);
     const believed = known || (car.sources ?? []).some((n) => TRUSTED_ALONE.has(n)) || (car.sources ?? []).length >= 2;
-    if (!clean || !believed) out.delete(key);
+    if (!clean || !believed || !knownMake || /^model$/i.test(car.model)) out.delete(key);
   }
   return out;
 }
