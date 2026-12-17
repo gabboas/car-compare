@@ -5,6 +5,9 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 
+### Added
+- Live AI research: when 2 or more cars are chosen, the server asks Claude (with web search) for reviews, recalls, power, parts prices, and reliability and comfort scores for your country, with source links. The Compare screen uses it instead of the hand-written estimates, and falls back to the estimates if it is unavailable. Needs `ANTHROPIC_API_KEY` set on the server (see README). Results are cached for 24 hours.
+
 ### Changed
 - Car search now prefers European sources: added the Dutch RDW vehicle registry, and results from European sources rank above US ones.
 
