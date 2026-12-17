@@ -18,15 +18,16 @@ export type OfficialSpecs = {
   model: string;
   fetchedAt: string;
   sampleSize: number;
-  kw: number;
+  kw: number; // typical (median)
   hp: number;
-  fuel: string; // most common fuel in the sample, in English
+  kwRange: [number, number]; // 10th to 90th percentile of the cars found
+  hpRange: [number, number];
+  fuel: string; // fuel asked for, or the most common one in the sample
   litresPer100km: number | null;
   co2: number | null; // g/km, combined
   source: string;
 };
 
-const FUELS: Record<string, string> = { benzine: 'Petrol', diesel: 'Diesel', elektriciteit: 'Electric', lpg: 'LPG', cng: 'CNG', waterstof: 'Hydrogen' };
 
 const cache = new Map<string, { at: number; value: OfficialSpecs | null }>();
 
@@ -53,47 +54,78 @@ async function rdw(dataset: string, params: Record<string, string>): Promise<Rec
 
 const esc = (s: string) => s.replace(/'/g, "''");
 
-function median(nums: number[]): number | null {
+function percentile(nums: number[], p: number): number | null {
   if (!nums.length) return null;
   const s = [...nums].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)];
+  return s[Math.min(s.length - 1, Math.floor(s.length * p))];
+}
+const median = (nums: number[]) => percentile(nums, 0.5);
+
+// One car's fuel type from its RDW fuel rows: electricity next to petrol/diesel means hybrid.
+function kindOf(fuels: string[]): string {
+  const f = fuels.map((x) => x?.toLowerCase());
+  const electric = f.includes('elektriciteit');
+  if (electric && f.length > 1) return 'Hybrid';
+  if (electric) return 'Electric';
+  if (f.includes('diesel')) return 'Diesel';
+  if (f.includes('benzine')) return 'Petrol';
+  return 'Other';
 }
 
-export async function officialSpecs(make: string, model: string): Promise<OfficialSpecs | null> {
-  const key = `${make}|${model}`.toLowerCase();
+export async function officialSpecs(make: string, model: string, wantFuel?: string, litres?: number): Promise<OfficialSpecs | null> {
+  const key = `${make}|${model}|${wantFuel ?? ''}|${litres ?? ''}`.toLowerCase();
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < DAY) return hit.value;
 
   const models = modelCandidates(model).map((m) => `'${esc(m)}'`).join(',');
-  const plates = await rdw('m9d7-ebf2', {
-    $select: 'kenteken',
+  const plateRows = await rdw('m9d7-ebf2', {
+    $select: 'kenteken,cilinderinhoud',
     $where: `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20150101'`,
     $limit: String(SAMPLE),
+  });
+  // Engine size filter: within 0.1 L of what was asked (1.6 L = 1500 to 1700 cc).
+  const plates = plateRows.filter((p) => {
+    if (!litres) return true;
+    const cc = Number(p.cilinderinhoud);
+    return Number.isFinite(cc) && Math.abs(cc - litres * 1000) <= 100;
   });
   let value: OfficialSpecs | null = null;
   if (plates.length) {
     const list = plates.map((p) => `'${esc(p.kenteken)}'`).join(',');
-    const fuel = await rdw('8ys7-d773', {
-      $select: 'brandstof_omschrijving,nettomaximumvermogen,brandstofverbruik_gecombineerd,co2_uitstoot_gecombineerd',
-      $where: `kenteken in(${list}) AND brandstof_volgnummer='1'`,
-      $limit: String(SAMPLE),
+    const rows = await rdw('8ys7-d773', {
+      $select: 'kenteken,brandstof_volgnummer,brandstof_omschrijving,nettomaximumvermogen,brandstofverbruik_gecombineerd,co2_uitstoot_gecombineerd',
+      $where: `kenteken in(${list})`,
+      $limit: String(SAMPLE * 3),
     });
+    const byPlate = new Map<string, Record<string, string>[]>();
+    for (const r of rows) byPlate.set(r.kenteken, [...(byPlate.get(r.kenteken) ?? []), r]);
+    const cars = [...byPlate.values()].map((rs) => ({
+      kind: kindOf(rs.map((r) => r.brandstof_omschrijving)),
+      main: rs.find((r) => r.brandstof_volgnummer === '1') ?? rs[0],
+    }));
+    const kinds: Record<string, number> = {};
+    for (const c of cars) kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
+    const top = wantFuel || Object.entries(kinds).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+    const chosen = cars.filter((c) => c.kind.toLowerCase() === top.toLowerCase()).map((c) => c.main);
+
     const n = (v?: string) => (v && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
-    const kw = median(fuel.map((f) => n(f.nettomaximumvermogen)).filter((v): v is number => v !== null));
+    const kws = chosen.map((f) => n(f.nettomaximumvermogen)).filter((v): v is number => v !== null);
+    const kw = median(kws);
     if (kw) {
-      const counts: Record<string, number> = {};
-      for (const f of fuel) counts[f.brandstof_omschrijving?.toLowerCase()] = (counts[f.brandstof_omschrijving?.toLowerCase()] ?? 0) + 1;
-      const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+      const lo = percentile(kws, 0.1)!;
+      const hi = percentile(kws, 0.9)!;
       value = {
         make,
         model,
         fetchedAt: new Date().toISOString(),
-        sampleSize: fuel.length,
+        sampleSize: chosen.length,
         kw: Math.round(kw),
         hp: Math.round(kw * 1.341),
-        fuel: FUELS[top] ?? top,
-        litresPer100km: median(fuel.map((f) => n(f.brandstofverbruik_gecombineerd)).filter((v): v is number => v !== null)),
-        co2: median(fuel.map((f) => n(f.co2_uitstoot_gecombineerd)).filter((v): v is number => v !== null)),
+        kwRange: [Math.round(lo), Math.round(hi)],
+        hpRange: [Math.round(lo * 1.341), Math.round(hi * 1.341)],
+        fuel: top,
+        litresPer100km: median(chosen.map((f) => n(f.brandstofverbruik_gecombineerd)).filter((v): v is number => v !== null)),
+        co2: median(chosen.map((f) => n(f.co2_uitstoot_gecombineerd)).filter((v): v is number => v !== null)),
         source: 'RDW open data (Netherlands vehicle registry), cars first registered since 2015',
       };
     }

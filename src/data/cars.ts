@@ -12,6 +12,9 @@ export type Car = {
   // give us make and model. Engine, fuel and years come later (roadmap step 4).
   engine?: string;
   fuel?: 'Petrol' | 'Diesel' | 'Hybrid' | 'Electric';
+  litres?: number; // engine size in litres, set when the user picks a version
+  // True once the user chose a fuel / engine size themselves; then engine-specific starter data no longer applies.
+  pickedVersion?: boolean;
   years?: string; // model years we plan to cover
   body?: 'Hatchback' | 'Saloon' | 'Estate' | 'SUV';
   // Which online sources agree this car exists (set by the search API).

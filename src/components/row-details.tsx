@@ -25,7 +25,8 @@ export function detailsFor(car: Car, research: ResearchMap) {
   const r = entry?.data;
   const official = entry?.official ?? null;
   // The starter list has engine-specific numbers; other models use the curated database.
-  const curated = CAR_DETAILS[car.id] ?? databaseDetails(car.make, car.model);
+  const starter = car.pickedVersion ? undefined : CAR_DETAILS[car.id]; // engine-specific data only fits the original version
+  const curated = starter ?? databaseDetails(car.make, car.model);
   if (r) {
     const parts: [string, Range][] = r.parts.map((p) => [p.label, [p.low, p.high]]);
     return {
@@ -44,7 +45,7 @@ export function detailsFor(car: Car, research: ResearchMap) {
   }
   const base = curated ?? estimateDetails(car.make, car.body, car.fuel);
   // Official power beats a guess, and beats a model-wide typical figure; engine-specific starter data stays.
-  const useOfficial = !!official && !CAR_DETAILS[car.id];
+  const useOfficial = !!official && !starter;
   return {
     live: false as const,
     source: (curated ? 'dataset' : 'estimate') as DataSource,
@@ -128,11 +129,11 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
             ) : row === 'power' ? (
               <>
                 <ThemedText type="small">
-                  {d.hp ?? '?'} hp ({d.kw ?? '?'} kW)
+                  {powerText(d)}
                 </ThemedText>
                 {d.official && (
                   <ThemedText type="caption" themeColor="textSecondary">
-                    Official typical figures: {d.official.kw} kW, {d.official.fuel}
+                    Official figures for the {d.official.fuel} version{car.litres ? ` (${car.litres} L)` : ''} most common in Europe: {d.official.kwRange[0]} to {d.official.kwRange[1]} kW (typical {d.official.kw})
                     {d.official.litresPer100km ? `, ${d.official.litresPer100km} L/100 km` : ''}
                     {d.official.co2 ? `, ${d.official.co2} g/km CO2` : ''}. Source: {d.official.source} ({d.official.sampleSize} cars,
                     fetched {new Date(d.official.fetchedAt).toLocaleDateString()}).
@@ -159,6 +160,14 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
   );
 }
 
+// "110 to 150 hp (typical 130)" when official data shows the versions differ, else one number.
+export function powerText(d: { hp: number | null; official: { hp: number; hpRange: [number, number] } | null }) {
+  if (d.official && d.official.hpRange[1] - d.official.hpRange[0] >= 10 && d.hp === d.official.hp) {
+    return `${d.official.hpRange[0]} to ${d.official.hpRange[1]} hp (typical ${d.hp})`;
+  }
+  return d.hp === null ? '? hp' : `${d.hp} hp`;
+}
+
 function sum(parts: [string, Range][], i: 0 | 1) {
   return parts.reduce((total, [, r]) => total + r[i], 0);
 }
@@ -175,7 +184,7 @@ export function GoodToKnow({ cars, country, research }: { cars: Car[]; country: 
         </View>
       ))}
       {cars.flatMap((car) =>
-        (research[car.id]?.data?.notes ?? (CAR_DETAILS[car.id] ?? databaseDetails(car.make, car.model))?.notes ?? []).map((n) => (
+        (research[car.id]?.data?.notes ?? (CAR_DETAILS[car.id] && !car.pickedVersion ? CAR_DETAILS[car.id] : databaseDetails(car.make, car.model))?.notes ?? []).map((n) => (
           <View key={car.id + n.title}>
             <ThemedText type="smallBold">{n.title} ({carName(car)})</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">{n.text}</ThemedText>
@@ -197,6 +206,8 @@ export function ResearchSources({ cars, research }: { cars: Car[]; research: Res
       {cars.map((car) => {
         const entry = research[car.id];
         const r = entry?.data;
+        // Live research is an optional extra (needs a paid key). Show nothing unless it worked.
+        if (!r) return null;
         return (
           <Card key={car.id}>
             <ThemedText type="heading">{carName(car)}: live research</ThemedText>
