@@ -9,12 +9,13 @@ import { CarSlots } from '@/components/car-slots';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { RowDetails, GoodToKnow, type RowKey } from '@/components/row-details';
-import { CAR_DETAILS } from '@/data/car-details';
+import { RowDetails, GoodToKnow, ResearchSources, detailsFor, price, type ResearchMap, type RowKey } from '@/components/row-details';
 import { carName } from '@/data/cars';
+import type { Country } from '@/data/countries';
 import { useCompare } from '@/context/compare-context';
 import { useCountry } from '@/hooks/use-country';
 import { useCarReviews } from '@/hooks/use-car-reviews';
+import { useCarResearch } from '@/hooks/use-car-research';
 import { useTheme } from '@/hooks/use-theme';
 
 // The rows of the comparison table. Tap a row to see the details behind it.
@@ -26,16 +27,15 @@ const ROWS: { key: RowKey; label: string }[] = [
 ];
 
 // The short value shown in a table cell.
-function cellValue(key: RowKey, carId: string, currency: string, rate: number) {
-  const d = CAR_DETAILS[carId];
-  if (!d) return 'No data yet';
-  const money = (n: number) => `${currency}${Math.round(n * rate)}`;
+function cellValue(key: RowKey, carId: string, country: Country, research: ResearchMap) {
+  const d = detailsFor(carId, research);
+  if (!d) return research[carId]?.loading ? 'Researching…' : 'No data yet';
   if (key === 'maintenance') {
     const low = d.parts.reduce((t, [, r]) => t + r[0], 0);
     const high = d.parts.reduce((t, [, r]) => t + r[1], 0);
-    return `${money(low)}–${money(high)}`;
+    return price([low, high], country, d.live, d.symbol).replace(' to ', '–');
   }
-  if (key === 'power') return `${d.hp} hp`;
+  if (key === 'power') return d.hp === null ? '?' : `${d.hp} hp`;
   return `${d[key].score} / 10`;
 }
 
@@ -45,6 +45,7 @@ export default function CompareScreen() {
   const [open, setOpen] = useState<RowKey>('maintenance');
   const { country, status, locate } = useCountry();
   const reviews = useCarReviews(cars.length >= 2 ? cars : []);
+  const research = useCarResearch(cars.length >= 2 ? cars : [], country.code);
 
   return (
     <Screen title="Compare" subtitle="Your cars side by side">
@@ -85,7 +86,7 @@ export default function CompareScreen() {
               </ThemedText>
               {cars.map((car) => (
                 <ThemedText key={car.id} type="small" style={styles.cell}>
-                  {cellValue(key, car.id, country.currency, country.rate)}
+                  {cellValue(key, car.id, country, research)}
                 </ThemedText>
               ))}
             </Pressable>
@@ -112,8 +113,9 @@ export default function CompareScreen() {
         </Card>
       )}
 
-      {cars.length >= 2 && <RowDetails row={open} cars={cars} country={country} />}
-      {cars.length >= 2 && <GoodToKnow cars={cars} country={country} />}
+      {cars.length >= 2 && <RowDetails row={open} cars={cars} country={country} research={research} />}
+      {cars.length >= 2 && <GoodToKnow cars={cars} country={country} research={research} />}
+      {cars.length >= 2 && <ResearchSources cars={cars} research={research} />}
 
       {cars.length >= 2 &&
         cars.map((car) => {
