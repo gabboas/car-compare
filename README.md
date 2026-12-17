@@ -41,16 +41,6 @@ This command will move the starter code to the **example** directory and create 
 - If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
 - Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
 
-## Live AI research (needs an API key)
-
-The Compare tab can research cars on the web with Claude. The key stays on the server and is never put in the app.
-
-1. Create a key at https://platform.claude.com (API keys).
-2. In the project root, create a file named `.env` (it is git-ignored) containing one line: `ANTHROPIC_API_KEY=your-key-here`
-3. Restart `npx expo start`. When you deploy, set the same variable in your host's environment settings.
-
-Optional in the same file: `CLAUDE_MODEL=claude-sonnet-5-5` for a cheaper model, and `RESEARCH_DAILY_LIMIT=200` to cap runs per day. Without a key, the app shows the built-in estimates.
-
 ## Learn more
 
 To learn more about developing your project with Expo, look at the following resources:

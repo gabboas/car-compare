@@ -54,7 +54,7 @@ export function rankCars(cars: WinnerInput[]): Ranked[] {
     .sort((a, b) => b.overall - a.overall);
 }
 
-export function midParts(parts: [string, [number, number]][], live: boolean, country: Country) {
+export function midParts(parts: [string, [number, number]][], country: Country) {
   const total = parts.reduce((t, [, r]) => t + (r[0] + r[1]) / 2, 0);
-  return live ? total : total * country.rate;
+  return total * country.rate;
 }

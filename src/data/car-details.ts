@@ -113,7 +113,7 @@ export const CAR_DETAILS: Record<string, CarDetails> = {
 };
 
 // Used only for cars we have no data for (for example cars found by online search)
-// when live research is not available. It is built from the car's make, body type
+// when a car is not in the curated database. It is built from the car's make, body type
 // and fuel, NOT from this exact car, and the screen labels it that way.
 const PREMIUM = ['bmw', 'audi', 'mercedes', 'mercedes-benz', 'lexus', 'volvo', 'porsche', 'land rover', 'jaguar', 'mini', 'tesla'];
 const CHEAP = ['dacia', 'fiat', 'suzuki', 'skoda', 'seat', 'citroen', 'peugeot', 'renault', 'opel', 'vauxhall', 'ford', 'nissan', 'volkswagen', 'kia', 'hyundai', 'toyota', 'honda', 'mazda'];

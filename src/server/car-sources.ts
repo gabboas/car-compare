@@ -18,6 +18,7 @@
  * reported as "failed" and the others still answer.
  */
 
+import { baseModelName } from '@/data/car-database';
 import { CARS, type Car, type SearchResponse, type SourceReport } from '@/data/cars';
 
 type SourceId = 'curated' | 'rdw' | 'eea' | 'wikidata' | 'nhtsa' | 'fueleconomy';
@@ -353,6 +354,58 @@ async function fromFuelEconomy(tokens: string[], makes: string[]): Promise<Candi
 
 // ---------- merge ----------
 
+// Variant words that are not a different model ("Sportback", "e-tron" handled by prefix rule below).
+const VARIANT_WORDS = new Set([...BODY_WORDS, 'HYBRID', 'PHEV', 'PLUG-IN', 'E-TRON', 'ALLROAD', 'QUATTRO', 'GTI', 'GTD', 'GTE', 'GT', 'DIESEL', 'PETROL', 'TDI', 'TSI', 'FSI', 'CDTI', 'HDI', 'DCI', 'CRDI', 'ECOBOOST', 'ELECTRIC', 'EV']);
+
+// One entry per plain model: "A3 e-tron" and "A3 Sportback" fold into "A3".
+// A variant folds into a shorter model of the same make when that model is a whole-word start of it
+// (the shorter one comes from the database or from the other results); otherwise trailing variant words are dropped.
+function collapseVariants(input: Map<string, Car>): Map<string, Car> {
+  // Tidy names first: some sources repeat the make or add junk ("Audi Audi A3", "155221 Golf", "BMW 318i").
+  const cars: Car[] = [];
+  for (const original of input.values()) {
+    const car = { ...original, make: original.make.replace(/\s+motors$/i, '') };
+    let model = car.model.trim();
+    const makeRe = new RegExp(`^${car.make.replace(/[^a-z0-9 ]/gi, '.')}\\s+`, 'i');
+    while (makeRe.test(model) && model.replace(makeRe, '').length > 0) model = model.replace(makeRe, '');
+    if (/^\d{5,}\b/.test(model) || /^model$/i.test(model) || model.includes('/') || /^[a-z] \d{3}\b/i.test(model)) continue; // junk
+    if (car.make === 'BMW' && /^[1-8]\d{2}[a-z]{0,3}(\s|$)/i.test(model)) model = `${model[0]} Series`; // 318i Cabrio -> 3 Series
+    if (car.make === 'Tesla') model = model.replace(/^motors\s+/i, '');
+    cars.push({ ...car, model, id: `${squash(car.make)}-${squash(model)}` });
+  }
+  const baseOf = (car: Car): string => {
+    const own = baseModelName(car.make, car.model);
+    if (own) return own;
+    const lower = car.model.toLowerCase();
+    const shorter = cars
+      .filter((o) => o !== car && o.make === car.make && lower.startsWith(o.model.toLowerCase() + ' '))
+      .sort((a, b) => a.model.length - b.model.length)[0];
+    if (shorter) return shorter.model;
+    const words = car.model.split(' ');
+    const isTrim = (w: string) => VARIANT_WORDS.has(w.toUpperCase()) || /^\d(\.\d)?[a-z]{0,3}$/i.test(w) || /^\d{2}[a-z]$/i.test(w) || /^xdrive$/i.test(w);
+    while (words.length > 1 && isTrim(words[words.length - 1])) words.pop();
+    return words.join(' ');
+  };
+
+  const out = new Map<string, Car>();
+  for (const car of cars) {
+    const model = baseOf(car);
+    const key = squash(`${car.make} ${model}`);
+    const existing = out.get(key);
+    if (existing) {
+      existing.sources = [...new Set([...(existing.sources ?? []), ...(car.sources ?? [])])];
+      if (car.model === model && existing.model !== model) {
+        // The plain entry wins (it may carry starter-list details like engine and years).
+        out.set(key, { ...car, sources: existing.sources });
+      }
+    } else {
+      out.set(key, car.model === model ? car : { id: `${squash(car.make)}-${squash(model)}`, make: car.make, model, sources: car.sources });
+    }
+  }
+  return out;
+}
+
+
 export async function searchCars(query: string): Promise<SearchResponse> {
   const tokens = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 5);
   const reports: SourceReport[] = [];
@@ -400,7 +453,7 @@ export async function searchCars(query: string): Promise<SearchResponse> {
   for (const car of found.values()) {
     car.sources!.sort((a, b) => sourceWeight(b) - sourceWeight(a));
   }
-  const results = [...found.values()]
+  const results = [...collapseVariants(found).values()]
     .sort(
       (a, b) =>
         score(b) - score(a) ||
