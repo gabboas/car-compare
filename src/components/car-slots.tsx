@@ -36,10 +36,10 @@ export function CarSlots() {
             ) : null}
             <Pressable
               onPress={() => removeCar(car.id)}
-              hitSlop={8}
+              hitSlop={14}
               style={styles.remove}
               accessibilityLabel={`Remove ${carName(car)}`}>
-              <Icon ios="xmark.circle.fill" material="cancel" size={18} color={theme.textSecondary} />
+              <Icon ios="xmark.circle.fill" material="cancel" size={22} color={theme.textSecondary} />
             </Pressable>
           </View>
         ) : (

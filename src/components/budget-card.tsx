@@ -23,7 +23,7 @@ export function BudgetCard() {
       onPress={onPress}
       accessibilityRole="button"
       style={[styles.chip, { borderColor: theme.tint, backgroundColor: active ? theme.tint : theme.card }, Pop]}>
-      <ThemedText type="caption" style={{ color: active ? '#fff' : theme.tint, fontWeight: '600' }}>
+      <ThemedText type="small" style={{ color: active ? '#fff' : theme.tint, fontWeight: '600' }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -67,6 +67,6 @@ export function BudgetCard() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
-  chip: { borderWidth: 1.5, cursor: 'pointer', borderRadius: Radius.pill, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chip: { borderWidth: 1.5, cursor: 'pointer', borderRadius: Radius.pill, paddingHorizontal: Spacing.three, minHeight: 40, justifyContent: 'center' },
 });

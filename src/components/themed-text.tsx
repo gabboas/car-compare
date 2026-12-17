@@ -44,8 +44,8 @@ const styles = StyleSheet.create({
     fontWeight: 700,
   },
   caption: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: 500,
   },
   link: {

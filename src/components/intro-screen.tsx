@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   credit: { color: 'rgba(255,255,255,0.7)', fontSize: 12, textAlign: 'center', marginTop: 4 },
 
   skip: { position: 'absolute', bottom: 28, left: 0, right: 0, alignItems: 'center' },
-  skipText: { color: Brand.accent, fontSize: 11, ...PIXEL_SHADOW, textShadowOffset: { width: 2, height: 2 } },
+  skipText: { color: Brand.accent, fontSize: 14, ...PIXEL_SHADOW, textShadowOffset: { width: 2, height: 2 } },
 
   robot: { position: 'absolute', width: 50, alignItems: 'center' },
   antennaBall: { width: 8, height: 8, backgroundColor: Brand.accent },

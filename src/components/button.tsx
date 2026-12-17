@@ -27,11 +27,11 @@ export function Button({ label, onPress, variant = 'accent', disabled }: ButtonP
           ? { backgroundColor: theme.card, borderColor: theme.tint, borderWidth: 2 }
           : { backgroundColor: isAccent ? Brand.accent : Brand.primary },
         pressed && styles.pressed,
-        disabled && styles.disabled,
+        disabled && { backgroundColor: theme.backgroundSelected, borderColor: theme.border, boxShadow: 'none', elevation: 0 },
       ]}>
       <ThemedText
         type="smallBold"
-        style={[styles.label, { color: isSecondary ? theme.tint : isAccent ? Brand.onAccent : Brand.onPrimary }]}>
+        style={[styles.label, { color: disabled ? theme.textSecondary : isSecondary ? theme.tint : isAccent ? Brand.onAccent : Brand.onPrimary }]}>
         {label}
       </ThemedText>
     </Pressable>
