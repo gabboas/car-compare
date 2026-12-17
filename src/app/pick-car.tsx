@@ -66,10 +66,15 @@ export default function PickCarScreen() {
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
-            typed.length >= 2 && search.failed ? (
-              <ThemedText type="caption" themeColor="textSecondary">
-                Online search isn&apos;t reachable right now, so this is the starter list only.
-              </ThemedText>
+            typed.length >= 2 && search.error ? (
+              <View style={[styles.warning, { borderColor: theme.border, backgroundColor: theme.card }]}>
+                <ThemedText type="smallBold">Online search isn&apos;t working</ThemedText>
+                <ThemedText type="caption" themeColor="textSecondary">
+                  Problem: {search.error}. Showing the starter list only. Make sure the dev server is
+                  running (`npx expo start`, restarted after updating) and, on a phone, that the phone
+                  and computer are on the same Wi-Fi.
+                </ThemedText>
+              </View>
             ) : undefined
           }
           ListEmptyComponent={
@@ -84,8 +89,10 @@ export default function PickCarScreen() {
               {showCustom ? (
                 <View style={styles.custom}>
                   <ThemedText themeColor="textSecondary" style={styles.noResults}>
-                    None of our sources know “{typed}”. You can still add it as typed, but we
-                    can&apos;t confirm it exists.
+                    {search.error
+                      ? `The starter list doesn't have “${typed}” and online search isn't working right now.`
+                      : `None of our sources know “${typed}”.`}{' '}
+                    You can still add it as typed, but we can&apos;t confirm it exists.
                   </ThemedText>
                   <Button
                     label={`Add “${typed}” as typed`}
@@ -153,6 +160,12 @@ const styles = StyleSheet.create({
   },
   custom: {
     gap: Spacing.one,
+  },
+  warning: {
+    gap: Spacing.half,
+    padding: Spacing.three,
+    borderRadius: Radius.medium,
+    borderWidth: 1,
   },
   footer: {
     gap: Spacing.three,

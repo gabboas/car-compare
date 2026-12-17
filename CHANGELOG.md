@@ -5,6 +5,9 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 
+### Fixed
+- When online car search can't reach the server, the picker now says so and shows the reason, instead of claiming no source knows the car. The search request also gives up after 25 seconds.
+
 ### Changed
 - New app design replacing the Expo starter: green header, white cards, amber call-to-action button.
 - Three tabs: Search, Compare and How it works (bottom tab bar on Android and on the web).
