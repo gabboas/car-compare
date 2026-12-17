@@ -14,7 +14,7 @@
 
 import type { ReviewsResponse, ReviewSource } from '@/data/cars';
 
-const UA = 'CarCompareApp/0.1 (https://github.com/gabboas/car-compare)';
+const UA = 'CarVsBangerApp/0.1 (https://github.com/gabboas/car-compare)';
 const DAY = 24 * 60 * 60 * 1000;
 
 // Reputable sources, in priority order: European and Irish first.

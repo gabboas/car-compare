@@ -1,4 +1,4 @@
-# Car vs Banger (repo: car-compare)
+# Car vs Banger (repo: car-compare, GitHub rename pending)
 
 @AGENTS.md
 

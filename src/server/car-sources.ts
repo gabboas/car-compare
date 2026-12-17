@@ -71,7 +71,7 @@ const ALIASES: Record<string, string> = {
   mg: 'MG',
 };
 
-const UA = 'CarCompareApp/0.1 (https://github.com/gabboas/car-compare)';
+const UA = 'CarVsBangerApp/0.1 (https://github.com/gabboas/car-compare)';
 const DAY = 24 * 60 * 60 * 1000;
 const FAIL_RETRY = 10 * 60 * 1000; // after a failure, don't retry that call for 10 minutes
 
