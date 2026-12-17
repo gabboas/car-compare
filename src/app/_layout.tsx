@@ -1,7 +1,9 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { Platform } from 'react-native';
 
+import { IntroScreen } from '@/components/intro-screen';
 import { Brand } from '@/constants/theme';
 import { BudgetProvider } from '@/context/budget-context';
 import { CompareProvider } from '@/context/compare-context';
@@ -14,6 +16,8 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 // The Stack holds the tabs, plus the car picker that slides up on top of them.
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  // The arcade intro plays once each time the app starts, on top of everything.
+  const [showIntro, setShowIntro] = useState(true);
   // On the web, pages are first drawn on the server (which can't know about dark mode),
   // so keep the navigation theme light there. Our own screens still switch to dark.
   const navTheme = colorScheme === 'dark' && Platform.OS !== 'web' ? DarkTheme : DefaultTheme;
@@ -35,6 +39,7 @@ export default function RootLayout() {
             }}
           />
         </Stack>
+        {showIntro && <IntroScreen onDone={() => setShowIntro(false)} />}
       </CompareProvider>
       </BudgetProvider>
       </CountryProvider>

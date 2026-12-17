@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 - App renamed to "Car vs Banger" (the car you want to drive vs the banger you walk away from). Slug, scheme and repo name unchanged.
 
 ### Added
+- Arcade-style intro when the app starts (about 3 seconds, tap to skip): "CAR VS BANGER" in a free pixel font (Press Start 2P), three cars race up a road and a robot referee waves two bangers off left and right while the winner drives on. New splash image with the three cars.
 - "Why I made this app" story at the top of How it works (draft wording, to be replaced with Gabriel's own reasons).
 - Budget card (used or new, minimum and maximum): filters search results, the car picker and Top choices. Prices are rough estimates for Ireland from our database; cars without a price are still shown.
 - Top choices tab: the 10 best models for your country from the free database, ranked with the same score as the best pick, with an explanation.
