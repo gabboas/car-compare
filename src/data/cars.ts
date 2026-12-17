@@ -8,10 +8,29 @@ export type Car = {
   id: string; // unique key, e.g. "vw-golf-16-tdi"
   make: string;
   model: string;
-  engine: string;
-  fuel: 'Petrol' | 'Diesel' | 'Hybrid' | 'Electric';
-  years: string; // model years we plan to cover
-  body: 'Hatchback' | 'Saloon' | 'Estate' | 'SUV';
+  // The details below are optional: cars found by online search only
+  // give us make and model. Engine, fuel and years come later (roadmap step 4).
+  engine?: string;
+  fuel?: 'Petrol' | 'Diesel' | 'Hybrid' | 'Electric';
+  years?: string; // model years we plan to cover
+  body?: 'Hatchback' | 'Saloon' | 'Estate' | 'SUV';
+  // Which online sources agree this car exists (set by the search API).
+  sources?: string[];
+};
+
+// What the /api/cars/search route sends back.
+export type SourceReport = {
+  id: string;
+  name: string;
+  status: 'ok' | 'failed';
+  count: number;
+};
+
+export type SearchResponse = {
+  query: string;
+  fetchedAt: string; // ISO date-time
+  results: Car[];
+  sources: SourceReport[];
 };
 
 export const CARS: Car[] = [
@@ -38,7 +57,7 @@ export const POPULAR_IDS = [
 ];
 
 export function carName(car: Car) {
-  return `${car.make} ${car.model}`;
+  return `${car.make} ${car.model}`.trim();
 }
 
 // Simple search: every word typed must appear somewhere in the car's details.
@@ -46,7 +65,7 @@ export function searchCars(query: string): Car[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return CARS;
   return CARS.filter((car) => {
-    const text = `${car.make} ${car.model} ${car.engine} ${car.fuel} ${car.body}`.toLowerCase();
+    const text = `${car.make} ${car.model} ${car.engine ?? ''} ${car.fuel ?? ''} ${car.body ?? ''}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }

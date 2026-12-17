@@ -10,7 +10,8 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 - Three tabs: Search, Compare and How it works (bottom tab bar on Android and on the web).
 
 ### Added
-- Car picker: search a short list of popular used cars in Ireland and pick up to 3.
+- Online car search: type any car and a server route (`/api/cars/search`) checks several sources (our starter list, NHTSA, Wikidata, EEA, EPA FuelEconomy), shows how many agree, and caches for 24 hours. Cars nobody knows can still be added as typed.
+- Car picker: pick up to 3 cars.
 - Compare screen with a side-by-side table (values still "Coming soon").
 - "How it works" screen explaining how each score will be worked out.
 
