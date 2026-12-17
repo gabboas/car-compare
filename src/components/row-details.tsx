@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { CAR_DETAILS, type Range } from '@/data/car-details';
+import { CAR_DETAILS, estimateDetails, type Range } from '@/data/car-details';
 import type { ResearchEntry } from '@/hooks/use-car-research';
+import { ResearchPulse } from '@/components/research-pulse';
 import { ExternalLink } from '@/components/external-link';
 import { carName, type Car } from '@/data/cars';
 import type { Country } from '@/data/countries';
@@ -14,13 +15,14 @@ export type ResearchMap = Record<string, ResearchEntry>;
 
 // Details for one car: live research if we have it, otherwise our hand-written estimate.
 // `live` tells the screen which one it is so it can label the numbers honestly.
-export function detailsFor(carId: string, research: ResearchMap) {
-  const r = research[carId]?.data;
-  const est = CAR_DETAILS[carId];
+export function detailsFor(car: Car, research: ResearchMap) {
+  const r = research[car.id]?.data;
+  const est = CAR_DETAILS[car.id];
   if (r) {
     const parts: [string, Range][] = r.parts.map((p) => [p.label, [p.low, p.high]]);
     return {
       live: true as const,
+      generic: false as const,
       symbol: r.currency === 'GBP' ? '£' : '€',
       hp: r.hp ?? est?.hp ?? null,
       kw: r.kw ?? est?.kw ?? null,
@@ -30,10 +32,15 @@ export function detailsFor(carId: string, research: ResearchMap) {
       research: r,
     };
   }
-  if (!est) return null;
-  return { live: false as const, symbol: null, ...est, reliability: { ...est.reliability, recalls: [] as string[] }, research: null };
+  return {
+    live: false as const,
+    generic: !est,
+    symbol: null,
+    ...(est ?? estimateDetails(car.make, car.body, car.fuel)),
+    reliability: { ...(est ?? estimateDetails(car.make, car.body, car.fuel)).reliability, recalls: [] as string[] },
+    research: null,
+  };
 }
-
 // Live prices are already in the country's currency; estimates are euro and get converted.
 export function price(range: Range, country: Country, live = false, symbol: string | null = null) {
   if (range[1] === 0) return 'not needed';
@@ -70,7 +77,7 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
         {info.how} Cars marked Live research were researched on the web just now; the rest are our rough estimates for {country.name}.
       </ThemedText>
       {cars.map((car) => {
-        const d = detailsFor(car.id, research);
+        const d = detailsFor(car, research);
         const loading = research[car.id]?.loading;
         return (
           <View key={car.id} style={styles.car}>
@@ -80,9 +87,11 @@ export function RowDetails({ row, cars, country, research }: { row: RowKey; cars
                 ? `Live research, ${new Date(d.research.fetchedAt).toLocaleDateString()}`
                 : loading
                   ? 'Researching online…'
-                  : d
-                    ? 'Rough estimate'
-                    : ''}
+                  : d?.generic
+                    ? 'Estimated from the brand and car type, not this exact car'
+                    : d
+                      ? 'Rough estimate'
+                      : ''}
             </ThemedText>
             {!d ? (
               <ThemedText type="small" themeColor="textSecondary">
@@ -164,12 +173,9 @@ export function ResearchSources({ cars, research }: { cars: Car[]; research: Res
         return (
           <Card key={car.id}>
             <ThemedText type="heading">{carName(car)}: live research</ThemedText>
-            {entry?.loading && (
-              <ThemedText type="small" themeColor="textSecondary">
-                Searching the web for reviews, recalls and parts prices. This takes up to a minute…
-              </ThemedText>
-            )}
-            {entry?.error && (
+            {entry?.loading && <ResearchPulse carName={carName(car)} />}
+            {entry?.code === 'no_key' && <ResearchPulse carName={carName(car)} waitingForKey />}
+            {entry?.error && entry.code !== 'no_key' && (
               <ThemedText type="small" themeColor="textSecondary">
                 Live research unavailable ({entry.error}). Showing our estimates.
               </ThemedText>

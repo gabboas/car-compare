@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ## [Unreleased]
 
 ### Added
+- Best pick spotlight on Compare: the winner with overall score and what it is best at (reliability, comfort, power and cheap parts count equally).
+- Animation while the AI researches a car: a small robot reading a book, with step-by-step status text.
+
+### Fixed
+- Cars outside the starter list (like the Audi A3) no longer show "No data": without live research they get a clearly labelled estimate from brand, body type and fuel, and the screen says when the server has no ANTHROPIC_API_KEY.
+
+### Added
 - Live AI research: when 2 or more cars are chosen, the server asks Claude (with web search) for reviews, recalls, power, parts prices, and reliability and comfort scores for your country, with source links. The Compare screen uses it instead of the hand-written estimates, and falls back to the estimates if it is unavailable. Needs `ANTHROPIC_API_KEY` set on the server (see README). Results are cached for 24 hours.
 
 ### Changed

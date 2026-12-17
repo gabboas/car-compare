@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { CarResearch } from '@/data/car-research';
 import type { Car } from '@/data/cars';
 
-export type ResearchEntry = { loading: boolean; data: CarResearch | null; error: string | null };
+export type ResearchEntry = { loading: boolean; data: CarResearch | null; error: string | null; code?: string };
 
 // Asks our server to research each car on the Compare screen (takes 20 to 60 seconds,
 // then it is cached on the server for a day). Returns one entry per car id.
@@ -21,7 +21,7 @@ export function useCarResearch(cars: Car[], countryCode: string): Record<string,
       fetch(`/api/cars/research?${q}`, { signal: controller.signal })
         .then(async (res) => {
           const body = await res.json().catch(() => null);
-          if (!res.ok) throw new Error(body?.error ?? `the server answered HTTP ${res.status}`);
+          if (!res.ok) throw Object.assign(new Error(body?.error ?? `the server answered HTTP ${res.status}`), { code: body?.code });
           return body as CarResearch;
         })
         .then((data) => setEntries((e) => ({ ...e, [`${car.id}|${countryCode}`]: { loading: false, data, error: null } })))
@@ -29,7 +29,7 @@ export function useCarResearch(cars: Car[], countryCode: string): Record<string,
           if (controller.signal.aborted) return;
           setEntries((e) => ({
             ...e,
-            [`${car.id}|${countryCode}`]: { loading: false, data: null, error: err instanceof Error ? err.message : 'unknown error' },
+            [`${car.id}|${countryCode}`]: { loading: false, data: null, error: err instanceof Error ? err.message : 'unknown error', code: (err as { code?: string }).code },
           }));
         });
     }

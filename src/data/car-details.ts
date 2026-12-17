@@ -111,3 +111,38 @@ export const CAR_DETAILS: Record<string, CarDetails> = {
     notes: [{ title: 'Cheapest to run', text: 'Small cars have the cheapest tyres, brakes and insurance of the list.' }],
   },
 };
+
+// Used only for cars we have no data for (for example cars found by online search)
+// when live research is not available. It is built from the car's make, body type
+// and fuel, NOT from this exact car, and the screen labels it that way.
+const PREMIUM = ['bmw', 'audi', 'mercedes', 'mercedes-benz', 'lexus', 'volvo', 'porsche', 'land rover', 'jaguar', 'mini', 'tesla'];
+const CHEAP = ['dacia', 'fiat', 'suzuki', 'skoda', 'seat', 'citroen', 'peugeot', 'renault', 'opel', 'vauxhall', 'ford', 'nissan', 'volkswagen', 'kia', 'hyundai', 'toyota', 'honda', 'mazda'];
+const RELIABILITY_BY_MAKE: Record<string, number> = {
+  toyota: 9, lexus: 9, honda: 8, mazda: 8, suzuki: 8, kia: 7, hyundai: 7, skoda: 7, seat: 6, volkswagen: 7, ford: 6, nissan: 6,
+  dacia: 6, renault: 5, peugeot: 6, citroen: 6, opel: 6, vauxhall: 6, fiat: 5, bmw: 6, audi: 7, mercedes: 6, 'mercedes-benz': 6,
+  volvo: 7, 'land rover': 4, jaguar: 5, mini: 5, porsche: 7, tesla: 6,
+};
+
+export function estimateDetails(make: string, body?: string, fuel?: string): CarDetails {
+  const m = make.toLowerCase();
+  const premium = PREMIUM.includes(m);
+  const big = body === 'SUV' || body === 'Estate' || body === 'Saloon';
+  const hybridOrEv = fuel === 'Hybrid' || fuel === 'Electric';
+  const k = (premium ? 1.45 : CHEAP.includes(m) ? 1 : 1.1) * (body === 'SUV' ? 1.2 : 1);
+  const r = (n: number) => Math.round(n * k);
+  const reliability = Math.min(10, Math.max(3, RELIABILITY_BY_MAKE[m] ?? 6));
+  return {
+    hp: premium ? 150 : big ? 130 : 105,
+    kw: premium ? 110 : big ? 96 : 77,
+    parts: [
+      ['Front brake pads', [r(35), r(70)]],
+      ['Front brake discs (pair)', [r(70), r(150)]],
+      ['Tyre (each)', [r(70), r(130)]],
+      ['Battery', [r(100), r(180)]],
+      ['Clutch kit', hybridOrEv ? [0, 0] : [r(300), r(650)]],
+    ],
+    reliability: { score: reliability, opinion: `No data for this exact car yet. This score reflects the general reputation of ${make}, not this model.` },
+    comfort: { score: premium ? 8 : big ? 7 : 6, opinion: 'No data for this exact car yet. Based only on the car size and brand class.' },
+    notes: [],
+  };
+}
