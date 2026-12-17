@@ -69,3 +69,22 @@ export function searchCars(query: string): Car[] {
     return words.every((word) => text.includes(word));
   });
 }
+
+// What the /api/cars/reviews route sends back (links to reputable reviews).
+export type ReviewSource = {
+  id: string;
+  name: string;
+  region: 'Ireland' | 'Europe' | 'UK' | 'Global';
+  kind: 'Safety' | 'Expert review' | 'Owner reliability' | 'Running costs';
+  why: string; // why we trust this source
+  url: string;
+};
+
+export type ReviewsResponse = {
+  make: string;
+  model: string;
+  fetchedAt: string;
+  summary: { text: string; source: string; url: string } | null;
+  summaryError: string | null;
+  sources: ReviewSource[];
+};
