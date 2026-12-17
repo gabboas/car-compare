@@ -1,372 +1,265 @@
-import { PressStart2P_400Regular, useFonts } from '@expo-google-fonts/press-start-2p';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import Animated, {
-  Easing,
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 
-import { Brand } from '@/constants/theme';
+import { Fonts } from '@/constants/theme';
 
 /*
- * The intro shown once when the app starts (about 3.4 seconds, tap to skip).
- * Arcade style, because comparing cars is like a match: one against the other.
+ * The intro shown when the app starts (about 4 seconds, tap to skip), drawn
+ * entirely with text characters (ASCII art), like an old computer terminal.
  *
- * The story: "CAR" and "BANGER" slide in from each side and "VS" slams down.
- * Then three cars race up a road. At the crossroads our robot referee
- * (it stands for the app's automatic search) waves two of them off, the
- * "bangers", one left and one right. Only the amber car keeps going straight:
- * that's the one worth buying.
+ * The story: three cars queue up the road to a crossroads. The robot referee
+ * (it stands for the app's automatic search) checks each one:
+ *   1. White car: RED CARD, sent off to the left.
+ *   2. Red car:   RED CARD, sent off to the right.
+ *   3. Blue car:  GREEN CARD, it keeps going straight. That's the one to buy.
  *
- * How the animation works: one number, `t`, counts from 0 to TOTAL
- * milliseconds. Every moving part (cars, robot arms, text) works out where it
- * should be from `t`. That keeps everything in sync, and it runs on the UI
- * thread (Reanimated), so it stays smooth on phones.
+ * How it works: the screen is a grid of letters, COLS wide. About 15 times a
+ * second we work out the time `t` since the start, draw every character for
+ * that moment into the grid (road, cars, referee, text), and show it.
+ * The slightly jumpy frame rate is part of the retro look.
  */
 
-const TOTAL = 3400; // whole intro, in ms
-const DRIVE_START = 500; // cars start once the title has landed
-const ARRIVE = 900; // when the cars reach the crossroads
-const TURN = 350; // how long a turn takes
-const EXIT = 700; // driving off the screen after the turn
-const FADE_OUT = 300; // fade at the very end
+const COLS = 36;
+const FPS = 15;
+const TOTAL = 4000; // ms
+
+// Colours used in the drawing.
+const C = {
+  bg: '#07100C',
+  grass: '#1F4D2B',
+  road: '#7A8580',
+  text: '#E8F0EC',
+  dim: '#7E8C86',
+  amber: '#F2B705',
+  red: '#FF4D3D',
+  green: '#3DDC6A',
+  white: '#F5F7F6',
+  blue: '#4C8DFF',
+  redCar: '#FF5A4A',
+  ref: '#D9E4E0',
+};
+
+// ---------- Little ASCII pictures ("sprites") ----------
+
+const CAR_UP = ['/^\\', '|#|', '[_]'];
+const CAR_LEFT = '<=#=]';
+const CAR_RIGHT = '[=#=>';
+
+const REF_IDLE = ['   *   ', ' [o_o] ', ' /|#|\\ ', '  / \\  '];
+const REF_CARD = ['   *   ', ' [O_O]/', ' /|#|  ', '  / \\  '];
+const REF_LEFT = ['   *   ', ' [o_o] ', '<=|#|\\ ', '  / \\  '];
+const REF_RIGHT = ['   *   ', ' [o_o] ', ' /|#|=>', '  / \\  '];
+const REF_CHEER = ['   *   ', '\\[^_^]/', '  |#|  ', '  / \\  '];
+
+// ---------- The timeline ----------
+// Each car drives up to the crossroads, waits while the referee shows a card, then leaves.
+type Plan = { color: string; arrive: number; card: number; leave: number; gone: number; exit: 'left' | 'right' | 'straight' };
+const DRIVE = 650; // ms to drive from the bottom to the crossroads
+const PLANS: Plan[] = [
+  { color: C.white, arrive: 900, card: 950, leave: 1450, gone: 1850, exit: 'left' },
+  { color: C.redCar, arrive: 1550, card: 1600, leave: 2100, gone: 2500, exit: 'right' },
+  { color: C.blue, arrive: 2200, card: 2250, leave: 2750, gone: 3150, exit: 'straight' },
+];
+
+type Cell = { ch: string; color: string };
+type Grid = Cell[][];
+
+// Writes `text` into the grid starting at (row, col), cutting off anything outside it.
+function put(g: Grid, row: number, col: number, text: string, color: string, skipSpaces = false) {
+  if (row < 0 || row >= g.length) return;
+  for (let i = 0; i < text.length; i++) {
+    const c = col + i;
+    if (c < 0 || c >= COLS) continue;
+    if (skipSpaces && text[i] === ' ') continue;
+    g[row][c] = { ch: text[i], color };
+  }
+}
+const center = (text: string) => Math.floor((COLS - text.length) / 2);
+const lerp = (a: number, b: number, u: number) => a + (b - a) * Math.min(1, Math.max(0, u));
+
+// Draws one moment of the intro into a fresh grid.
+function drawFrame(t: number, rows: number): Grid {
+  const g: Grid = Array.from({ length: rows }, () => Array.from({ length: COLS }, () => ({ ch: ' ', color: C.text })));
+  const cx = Math.floor(COLS / 2); // middle column of the main road
+  const roadL = cx - 6; // left edge of the main road
+  const roadR = cx + 6; // right edge
+  const jr = Math.max(14, Math.round(rows * 0.58)); // the crossroads row
+
+  // Grass: a few scattered tufts, always in the same places.
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if ((r * 7 + c * 13) % 17 === 0) put(g, r, c, (r + c) % 2 ? ',' : '"', C.grass);
+    }
+  }
+  // The cross road: three empty rows with edges above and below.
+  for (let r = jr - 1; r <= jr + 1; r++) put(g, r, 0, ' '.repeat(COLS), C.road);
+  put(g, jr - 2, 0, '='.repeat(roadL + 1), C.road);
+  put(g, jr + 2, 0, '='.repeat(roadL + 1), C.road);
+  put(g, jr - 2, roadR, '='.repeat(COLS - roadR), C.road);
+  put(g, jr + 2, roadR, '='.repeat(COLS - roadR), C.road);
+  for (let c = 1; c < COLS; c += 4) {
+    if (c < roadL - 1 || c > roadR + 1) put(g, jr, c, '-', C.dim);
+  }
+  // The main road: edges and two dashed lane lines, broken at the crossroads.
+  for (let r = 0; r < rows; r++) {
+    if (r >= jr - 2 && r <= jr + 2) continue;
+    put(g, r, roadL, '|' + ' '.repeat(roadR - roadL - 1) + '|', C.road);
+    if (r % 3 !== 0) {
+      put(g, r, cx - 3, ':', C.dim);
+      put(g, r, cx + 3, ':', C.dim);
+    }
+  }
+
+  // ---- Cars, and what the referee is doing because of them ----
+  const startRow = rows + 2; // just below the screen
+  let card: { color: string; label: string } | null = null;
+  let refPose = REF_IDLE;
+  for (const p of PLANS) {
+    if (t < p.arrive - DRIVE) continue;
+    if (t < p.arrive) {
+      const row = Math.round(lerp(startRow, jr, (t - (p.arrive - DRIVE)) / DRIVE));
+      CAR_UP.forEach((line, i) => put(g, row - 1 + i, cx - 1, line, p.color));
+    } else if (t < p.leave) {
+      CAR_UP.forEach((line, i) => put(g, jr - 1 + i, cx - 1, line, p.color));
+      if (t >= p.card) {
+        card = p.exit === 'straight' ? { color: C.green, label: 'GREEN CARD!' } : { color: C.red, label: 'RED CARD!' };
+        refPose = REF_CARD;
+      }
+    } else if (t < p.gone) {
+      const u = (t - p.leave) / (p.gone - p.leave);
+      if (p.exit === 'left') {
+        put(g, jr, Math.round(lerp(cx - 2, -6, u)), CAR_LEFT, p.color);
+        refPose = REF_LEFT;
+      } else if (p.exit === 'right') {
+        put(g, jr, Math.round(lerp(cx - 2, COLS + 1, u)), CAR_RIGHT, p.color);
+        refPose = REF_RIGHT;
+      } else {
+        const row = Math.round(lerp(jr, -3, u * u)); // speeds up as it goes
+        CAR_UP.forEach((line, i) => put(g, row - 1 + i, cx - 1, line, p.color));
+        refPose = REF_CHEER;
+      }
+    } else if (p.exit === 'straight') {
+      refPose = REF_CHEER;
+    }
+  }
+
+  // ---- Referee, on the grass just above the cross road, right of the main road ----
+  const refCol = roadR + 1;
+  const refRow = jr - 6;
+  const blink = Math.floor(t / 250) % 2 === 0;
+  refPose.forEach((line, i) =>
+    put(g, refRow + i, refCol, i === 0 && !blink ? line.replace('*', ' ') : line, i === 0 ? C.amber : C.ref, true),
+  );
+  if (card) {
+    // A big card held up next to the referee, with what it means above it.
+    for (let i = 0; i < 3; i++) put(g, refRow - 1 + i, refCol + 7, '\u2588\u2588\u2588', card.color);
+    put(g, refRow - 3, COLS - card.label.length, card.label, card.color);
+  }
+
+  // ---- Title box, typed out letter by letter ----
+  const inner = ' CAR  >> VS <<  BANGER ';
+  const shown = Math.floor(lerp(0, inner.length, t / 500));
+  const boxCol = center(inner) - 1;
+  put(g, 1, boxCol, '+' + '-'.repeat(inner.length) + '+', C.dim);
+  put(g, 2, boxCol, '|' + ' '.repeat(inner.length) + '|', C.dim);
+  put(g, 3, boxCol, '+' + '-'.repeat(inner.length) + '+', C.dim);
+  const titleColor = (i: number) => (i < 5 ? C.green : i < 16 ? C.amber : C.red);
+  for (let i = 0; i < shown; i++) put(g, 2, boxCol + 1 + i, inner[i], titleColor(i));
+  if (shown < inner.length && Math.floor(t / 80) % 2 === 0) put(g, 2, boxCol + 1 + shown, '_', C.text);
+
+  // ---- Ending text ----
+  if (t > 3100) {
+    put(g, 5, center('KEEP THE CAR.'), 'KEEP THE CAR.', C.text);
+    put(g, 6, center('SKIP THE BANGER.'), 'SKIP THE BANGER.', C.text);
+    put(g, 8, center('built with help from Claude'), 'built with help from Claude', C.dim);
+  }
+
+  // ---- "Tap to skip", blinking like an old arcade machine ----
+  if (Math.floor(t / 400) % 2 === 0) put(g, rows - 2, center('[ TAP TO SKIP ]'), '[ TAP TO SKIP ]', C.amber);
+  return g;
+}
+
+// Shows one grid row as a few coloured text pieces (one per run of the same colour).
+function Row({ cells, style }: { cells: Cell[]; style: object }) {
+  const runs: { text: string; color: string }[] = [];
+  for (const cell of cells) {
+    const last = runs[runs.length - 1];
+    if (last && (last.color === cell.color || cell.ch === ' ')) last.text += cell.ch;
+    else runs.push({ text: cell.ch, color: cell.color });
+  }
+  return (
+    <Text style={style} numberOfLines={1}>
+      {runs.map((r, i) => (
+        <Text key={i} style={{ color: r.color }}>
+          {/* Non-breaking spaces, so the web doesn't squash runs of spaces and break the columns. */}
+          {r.text.replace(/ /g, '\u00A0')}
+        </Text>
+      ))}
+    </Text>
+  );
+}
 
 type Props = { onDone: () => void };
 
 export function IntroScreen({ onDone }: Props) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [fontsLoaded] = useFonts({ PressStart2P_400Regular });
+  const [t, setT] = useState(0);
   const reduceMotion = useReducedMotion();
-  const t = useSharedValue(0);
 
-  // Start the clock once we know the screen size.
+  // The clock: about 15 times a second, note how long we've been running.
   useEffect(() => {
     if (!size) return;
     if (reduceMotion) {
-      // People who turned off animations in their phone settings just see the final picture.
-      t.set(2000);
-      const timer = setTimeout(onDone, 1500);
-      return () => clearTimeout(timer);
+      // Phones set to "reduce motion" just see the final picture briefly.
+      const show = setTimeout(() => setT(TOTAL - 1), 0);
+      const done = setTimeout(onDone, 1500);
+      return () => {
+        clearTimeout(show);
+        clearTimeout(done);
+      };
     }
-    t.set(withTiming(TOTAL, { duration: TOTAL, easing: Easing.linear }));
-    const timer = setTimeout(onDone, TOTAL);
-    return () => clearTimeout(timer);
-  }, [size, reduceMotion, onDone, t]);
+    const start = Date.now();
+    const timer = setInterval(() => {
+      const now = Date.now() - start;
+      if (now >= TOTAL) {
+        clearInterval(timer);
+        onDone();
+      } else {
+        setT(now);
+      }
+    }, 1000 / FPS);
+    return () => clearInterval(timer);
+  }, [size, reduceMotion, onDone]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     if (!size && width > 0 && height > 0) setSize({ w: width, h: height });
   };
 
-  const fadeOut = useAnimatedStyle(() => ({
-    opacity: interpolate(t.get(), [TOTAL - FADE_OUT, TOTAL], [1, 0], Extrapolation.CLAMP),
-  }));
-  // "CAR" slides in from the left, "BANGER" from the right, then "VS" slams down.
-  const slideW = size ? size.w : 400;
-  const carWord = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(t.get(), [0, 300], [-slideW, 0], Extrapolation.CLAMP) }],
-  }));
-  const bangerWord = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(t.get(), [0, 300], [slideW, 0], Extrapolation.CLAMP) }],
-  }));
-  const vsWord = useAnimatedStyle(() => ({
-    opacity: interpolate(t.get(), [300, 360], [0, 1], Extrapolation.CLAMP),
-    transform: [{ scale: interpolate(t.get(), [300, 450, 520], [3, 0.9, 1], Extrapolation.CLAMP) }],
-  }));
-  // A quick screen shake when "VS" lands.
-  const shake = useAnimatedStyle(() => {
-    const now = t.get();
-    const s = now > 450 && now < 650 ? Math.sin(now / 12) * 4 * (1 - (now - 450) / 200) : 0;
-    return { transform: [{ translateX: s }] };
-  });
-  const taglineStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(t.get(), [1900, 2200], [0, 1], Extrapolation.CLAMP),
-  }));
-  // Blinks like an old arcade "press start".
-  const blink = useAnimatedStyle(() => ({ opacity: Math.sin(t.get() / 160) > -0.2 ? 1 : 0 }));
-
-  const word = size ? Math.min(34, size.w * 0.065) : 22;
-  const pixel = fontsLoaded ? { fontFamily: 'PressStart2P_400Regular' } : { fontWeight: '900' as const };
+  // Pick a letter size so COLS characters fit across the screen.
+  // Monospace letters are about 0.6 times as wide as they are tall.
+  const fontSize = size ? Math.min(20, Math.floor((size.w - 12) / (COLS * 0.62))) : 14;
+  const lineHeight = Math.round(fontSize * 1.2);
+  const rows = size ? Math.floor(size.h / lineHeight) : 0;
+  const grid = size ? drawFrame(t, rows) : [];
+  const rowStyle = { fontFamily: Fonts.mono, fontSize, lineHeight, height: lineHeight, color: C.text };
 
   return (
-    <Animated.View style={[styles.screen, fadeOut]} onLayout={onLayout}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onDone} accessibilityRole="button" accessibilityLabel="Skip intro">
-        <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="none">
-          {size && <Scene w={size.w} h={size.h} t={t} />}
-
-          <View style={[styles.titleBox, { top: size ? size.h * 0.09 : 60 }]}>
-            <View style={styles.titleRow} accessibilityRole="header" accessibilityLabel="Car vs Banger">
-              <Animated.Text style={[styles.word, pixel, { fontSize: word, color: Brand.accent }, carWord]}>CAR</Animated.Text>
-              <Animated.Text style={[styles.vs, pixel, { fontSize: word * 1.9 }, vsWord]}>VS</Animated.Text>
-              <Animated.Text style={[styles.word, pixel, { fontSize: word }, bangerWord]}>BANGER</Animated.Text>
-            </View>
-            <Animated.View style={[styles.taglineBox, taglineStyle]}>
-              <Text style={[styles.tagline, pixel]}>KEEP THE CAR.</Text>
-              <Text style={[styles.tagline, pixel]}>SKIP THE BANGER.</Text>
-              <Text style={styles.credit}>Robot referee built with help from Claude</Text>
-            </Animated.View>
-          </View>
-        </Animated.View>
-
-        <Animated.View style={[styles.skip, blink]} pointerEvents="none">
-          <Text style={[styles.skipText, pixel]}>TAP TO SKIP</Text>
-        </Animated.View>
+    <View style={styles.screen} onLayout={onLayout}>
+      <Pressable style={styles.fill} onPress={onDone} accessibilityRole="button" accessibilityLabel="Car vs Banger intro. Tap to skip.">
+        <View style={styles.grid}>
+          {grid.map((cells, i) => (
+            <Row key={i} cells={cells} style={rowStyle} />
+          ))}
+        </View>
       </Pressable>
-    </Animated.View>
-  );
-}
-
-// ---------- The road, cars and robot ----------
-
-function Scene({ w, h, t }: { w: number; h: number; t: SharedValue<number> }) {
-  // Sizes scale with the screen so it fits small phones and big monitors.
-  const lane = Math.min(72, Math.max(50, w / 6));
-  const cx = w / 2; // middle of the main road
-  const roadW = lane * 3 + 16;
-  const yTurn = h * 0.66; // where the side cars start turning
-  const radius = lane; // how wide the turns are
-  const crossY = yTurn - radius; // middle of the cross road
-  const crossH = lane * 1.6;
-  const carW = lane * 0.56;
-  const carL = carW * 1.8;
-
-  const dashes = [];
-  // Lane lines on the main road (skipping the crossroads).
-  for (let y = 0; y < h; y += 36) {
-    if (y + 18 > crossY - crossH / 2 && y < crossY + crossH / 2) continue;
-    for (const x of [cx - lane / 2, cx + lane / 2]) {
-      dashes.push(<View key={`v${x}-${y}`} style={[styles.dash, { left: x - 1.5, top: y, width: 3, height: 18 }]} />);
-    }
-  }
-  // Middle line on the cross road (skipping the main road).
-  for (let x = 0; x < w; x += 36) {
-    if (x + 18 > cx - roadW / 2 && x < cx + roadW / 2) continue;
-    dashes.push(<View key={`h${x}`} style={[styles.dash, { left: x, top: crossY - 1.5, width: 18, height: 3 }]} />);
-  }
-
-  const geo = { cx, lane, h, w, yTurn, radius, carW, carL };
-
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {/* Roads */}
-      <View style={[styles.road, { left: cx - roadW / 2, width: roadW, top: 0, bottom: 0 }]} />
-      <View style={[styles.road, { left: 0, right: 0, top: crossY - crossH / 2, height: crossH }]} />
-      {dashes}
-
-      {/* Robot referee on the corner, just below the cross road on the right */}
-      <Robot t={t} left={cx + roadW / 2 + Math.max(20, (w / 2 - roadW / 2 - 50) / 2)} top={crossY + crossH / 2 + 34} />
-
-      {/* Two bangers that turn off, and the winner that goes straight */}
-      <MovingCar t={t} geo={geo} kind="left" colors={BANGER_GREY} rusty />
-      <MovingCar t={t} geo={geo} kind="right" colors={BANGER_RED} rusty />
-      <MovingCar t={t} geo={geo} kind="middle" colors={WINNER} />
     </View>
   );
 }
 
-type Geo = { cx: number; lane: number; h: number; w: number; yTurn: number; radius: number; carW: number; carL: number };
-type CarColors = { body: string; roof: string };
-
-const WINNER: CarColors = { body: Brand.accent, roof: '#FFD45A' };
-const BANGER_GREY: CarColors = { body: '#8A8377', roof: '#A39C90' };
-const BANGER_RED: CarColors = { body: '#9A4A30', roof: '#B5664B' };
-
-function MovingCar({ t, geo, kind, colors, rusty }: { t: SharedValue<number>; geo: Geo; kind: 'left' | 'middle' | 'right'; colors: CarColors; rusty?: boolean }) {
-  const { cx, lane, h, w, yTurn, radius, carW, carL } = geo;
-  // Each car starts just below the screen, slightly staggered so they don't look robotic.
-  const startY = h + carL + (kind === 'middle' ? 0 : kind === 'left' ? 40 : 70);
-  const arrive = ARRIVE + (kind === 'right' ? 120 : 0);
-  const x0 = kind === 'left' ? cx - lane : kind === 'right' ? cx + lane : cx;
-  const side = kind === 'left' ? -1 : 1; // which way to turn
-
-  const style = useAnimatedStyle(() => {
-    const now = t.get() - DRIVE_START;
-    let x = x0;
-    let y: number;
-    let angle = 0; // degrees, 0 = pointing up the screen
-
-    if (now < 0) {
-      y = startY;
-    } else if (now < arrive) {
-      // Drive up to the crossroads.
-      y = startY + (yTurn - startY) * (now / arrive);
-    } else if (kind === 'middle') {
-      // Keep going straight and speed up until it leaves the top of the screen.
-      const u = Math.min(1, (now - arrive) / 900);
-      const cruise = ((startY - yTurn) / arrive) * 900 * u;
-      const extra = Math.max(0, yTurn + carL - (startY - yTurn) / arrive * 900) * u * u;
-      y = yTurn - cruise - extra;
-    } else if (now < arrive + TURN) {
-      // Turn along a quarter circle.
-      const theta = ((now - arrive) / TURN) * (Math.PI / 2);
-      x = x0 + side * radius * (1 - Math.cos(theta));
-      y = yTurn - radius * Math.sin(theta);
-      angle = side * (theta * 180) / Math.PI;
-    } else {
-      // Drive off the side of the screen.
-      const u = Math.min(1, (now - arrive - TURN) / EXIT);
-      const turnEndX = x0 + side * radius;
-      const offX = side < 0 ? -carL * 2 : w + carL * 2;
-      x = turnEndX + (offX - turnEndX) * u;
-      y = yTurn - radius;
-      angle = side * 90;
-    }
-    return {
-      transform: [{ translateX: x - carW / 2 }, { translateY: y - carL / 2 }, { rotate: `${angle}deg` }],
-    };
-  });
-
-  return (
-    <Animated.View style={[styles.car, { width: carW, height: carL }, style]}>
-      <TopDownCar w={carW} l={carL} colors={colors} rusty={rusty} />
-    </Animated.View>
-  );
-}
-
-// A car seen from above, nose pointing up, drawn from plain boxes.
-function TopDownCar({ w, l, colors, rusty }: { w: number; l: number; colors: CarColors; rusty?: boolean }) {
-  const wheel = { width: w * 0.18, height: l * 0.2, backgroundColor: '#111' };
-  return (
-    <>
-      <View style={[styles.abs, wheel, { left: -w * 0.07, top: l * 0.14 }]} />
-      <View style={[styles.abs, wheel, { right: -w * 0.07, top: l * 0.14 }]} />
-      <View style={[styles.abs, wheel, { left: -w * 0.07, bottom: l * 0.12 }]} />
-      <View style={[styles.abs, wheel, { right: -w * 0.07, bottom: l * 0.12 }]} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.body, borderRadius: 3 }]} />
-      {/* Headlights */}
-      <View style={[styles.abs, styles.light, { left: w * 0.12, top: 2, width: w * 0.22 }]} />
-      <View style={[styles.abs, styles.light, { right: w * 0.12, top: 2, width: w * 0.22 }]} />
-      {/* Windscreen, roof, rear window */}
-      <View style={[styles.abs, styles.glass, { left: w * 0.14, right: w * 0.14, top: l * 0.24, height: l * 0.16, }]} />
-      <View style={[styles.abs, { left: w * 0.16, right: w * 0.16, top: l * 0.41, height: l * 0.27, backgroundColor: colors.roof }]} />
-      <View style={[styles.abs, styles.glass, { left: w * 0.16, right: w * 0.16, top: l * 0.69, height: l * 0.1 }]} />
-      {/* Rust patches on the bangers */}
-      {rusty && (
-        <>
-          <View style={[styles.abs, styles.rust, { left: w * 0.55, top: l * 0.08, width: w * 0.28, height: w * 0.22 }]} />
-          <View style={[styles.abs, styles.rust, { left: w * 0.1, top: l * 0.84, width: w * 0.24, height: w * 0.16 }]} />
-        </>
-      )}
-    </>
-  );
-}
-
-// ---------- The robot referee ----------
-
-const ROBOT = '#E6EEEC';
-const ROBOT_SHADE = '#C9D6D3';
-
-function Robot({ t, left, top }: { t: SharedValue<number>; left: number; top: number }) {
-  // Left arm points left as the first banger turns, right arm points right
-  // for the second, then both go up to cheer the winner on.
-  const leftArm = useAnimatedStyle(() => {
-    const now = t.get() - DRIVE_START;
-    let deg = interpolate(now, [550, 800, 1250, 1450], [0, 80, 80, 155], Extrapolation.CLAMP);
-    if (now > 800 && now < 1250) deg += 12 * Math.sin((now - 800) / 45); // waving
-    return { transform: [{ rotate: `${deg}deg` }] };
-  });
-  const rightArm = useAnimatedStyle(() => {
-    const now = t.get() - DRIVE_START;
-    let deg = interpolate(now, [700, 950, 1250, 1450], [0, -80, -80, -155], Extrapolation.CLAMP);
-    if (now > 950 && now < 1250) deg -= 12 * Math.sin((now - 950) / 45);
-    return { transform: [{ rotate: `${deg}deg` }] };
-  });
-  const hop = useAnimatedStyle(() => {
-    const now = t.get() - DRIVE_START;
-    const jump = now > 1450 && now < 2050 ? Math.abs(Math.sin(((now - 1450) / 300) * Math.PI)) * 6 : 0;
-    return { transform: [{ translateY: -jump }, { scale: 1.4 }] };
-  });
-  const antenna = useAnimatedStyle(() => ({ opacity: Math.sin(t.get() / 110) > 0 ? 1 : 0.35 }));
-
-  return (
-    <Animated.View style={[styles.robot, { left, top }, hop]}>
-      <Animated.View style={[styles.antennaBall, antenna]} />
-      <View style={styles.antennaStick} />
-      <View style={styles.head}>
-        <View style={styles.visor}>
-          <View style={styles.eye} />
-          <View style={styles.eye} />
-        </View>
-      </View>
-      <View style={styles.bodyRow}>
-        <Animated.View style={[styles.arm, leftArm]}>
-          <View style={styles.hand} />
-        </Animated.View>
-        {/* Striped referee shirt */}
-        <View style={styles.body}>
-          <View style={styles.stripe} />
-          <View style={styles.stripe} />
-          <View style={styles.stripe} />
-        </View>
-        <Animated.View style={[styles.arm, rightArm]}>
-          <View style={styles.hand} />
-        </Animated.View>
-      </View>
-      <View style={styles.legs}>
-        <View style={styles.leg} />
-        <View style={styles.leg} />
-      </View>
-    </Animated.View>
-  );
-}
-
-const PIXEL_SHADOW = { textShadowColor: '#000', textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0 } as const;
-
 const styles = StyleSheet.create({
-  screen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, backgroundColor: '#0B2B27', overflow: 'hidden' },
-  abs: { position: 'absolute' },
-  road: { position: 'absolute', backgroundColor: '#1D2427' },
-  dash: { position: 'absolute', backgroundColor: '#F2F4F5' },
-  car: { position: 'absolute', left: 0, top: 0 },
-  light: { height: 3, backgroundColor: '#FFF6C8' },
-  glass: { backgroundColor: '#1C2A30' },
-  rust: { backgroundColor: 'rgba(80,35,10,0.6)' },
-
-  titleBox: { position: 'absolute', left: 8, right: 8, alignItems: 'center' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  word: { color: Brand.onPrimary, ...PIXEL_SHADOW },
-  vs: { color: '#FF4D3D', ...PIXEL_SHADOW, textShadowOffset: { width: 4, height: 4 } },
-  taglineBox: { alignItems: 'center', marginTop: 18, gap: 8, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: 'rgba(0,0,0,0.6)' },
-  tagline: { color: Brand.onPrimary, fontSize: 11, lineHeight: 16, textAlign: 'center', ...PIXEL_SHADOW, textShadowOffset: { width: 2, height: 2 } },
-  credit: { color: 'rgba(255,255,255,0.7)', fontSize: 12, textAlign: 'center', marginTop: 4 },
-
-  skip: { position: 'absolute', bottom: 28, left: 0, right: 0, alignItems: 'center' },
-  skipText: { color: Brand.accent, fontSize: 14, ...PIXEL_SHADOW, textShadowOffset: { width: 2, height: 2 } },
-
-  robot: { position: 'absolute', width: 50, alignItems: 'center' },
-  antennaBall: { width: 8, height: 8, backgroundColor: Brand.accent },
-  antennaStick: { width: 2, height: 6, backgroundColor: ROBOT },
-  head: { width: 36, height: 26, backgroundColor: ROBOT, alignItems: 'center', justifyContent: 'center' },
-  visor: {
-    width: 28,
-    height: 12,
-    backgroundColor: Brand.primaryDark,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  eye: { width: 6, height: 6, backgroundColor: Brand.accent },
-  bodyRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 2 },
-  body: { width: 28, height: 24, backgroundColor: ROBOT, flexDirection: 'row', justifyContent: 'space-evenly' },
-  stripe: { width: 4, height: '100%', backgroundColor: '#1B1B1B' },
-  arm: {
-    width: 6,
-    height: 20,
-    marginHorizontal: 1,
-    marginTop: 2,
-    backgroundColor: ROBOT_SHADE,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    transformOrigin: 'top',
-  },
-  hand: { width: 8, height: 8, marginBottom: -4, backgroundColor: Brand.accent },
-  legs: { flexDirection: 'row', gap: 8 },
-  leg: { width: 6, height: 10, backgroundColor: ROBOT_SHADE },
+  screen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, backgroundColor: C.bg, overflow: 'hidden' },
+  fill: { flex: 1 },
+  grid: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

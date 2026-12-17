@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ## [Unreleased]
 
 ### Changed
+- New intro, drawn in ASCII text like an old terminal: three cars (white, red, blue) queue up to a crossroads. The robot referee shows the white car a red card (sent off left), the red car a red card (sent off right) and the blue car a green card (it drives straight on). About 4 seconds, tap to skip, once per session on the web. Splash image uses the same three car colours. The Press Start 2P font is no longer needed.
+
+### Changed
 - App renamed to "Car vs Banger" (the car you want to drive vs the banger you walk away from). Slug, scheme and repo name unchanged.
 
 ### Added
