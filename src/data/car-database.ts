@@ -1,0 +1,132 @@
+/**
+ * Curated car database: one entry per popular model in Ireland and Europe.
+ *
+ * IMPORTANT: this is our own compiled summary (Dec 2026) of general public
+ * reputation (breakdown and inspection statistics such as ADAC and TÜV, owner
+ * reports, reviewer opinions), written in our own words. It is NOT live data and
+ * the parts prices are rough parts-only ranges in euro for Ireland. The screen
+ * labels it that way. Scores are 1 to 10.
+ *
+ * To add cars: add a line to MODELS below (batch 1 = 40 models). Nothing else needed.
+ */
+
+import type { CarDetails, Range } from '@/data/car-details';
+
+type Tier = 'budget' | 'mid' | 'premium';
+type Size = 'small' | 'family' | 'suv';
+
+type Model = {
+  make: string;
+  model: string;
+  match?: string[]; // other spellings of the model name (lowercase)
+  tier: Tier;
+  size: Size;
+  noClutch?: boolean; // hybrid / electric / automatic-only: no clutch kit to price
+  hp: number;
+  rel: [score: number, opinion: string];
+  com: [score: number, opinion: string];
+  note?: [title: string, text: string];
+};
+
+const MODELS: Model[] = [
+  { make: 'Volkswagen', model: 'Golf', tier: 'mid', size: 'family', hp: 115, rel: [7, 'Well regarded and long-lasting. Diesels dislike short trips, and the DSG automatic gearbox needs its oil changed on time.'], com: [7, 'Quiet and composed with supportive seats. Larger wheels make the ride firmer.'] },
+  { make: 'Volkswagen', model: 'Polo', tier: 'budget', size: 'small', hp: 90, rel: [7, 'Simple, proven mechanics and cheap parts. Few common faults.'], com: [6, 'Comfortable for its size, but road noise shows up on the motorway.'] },
+  { make: 'Volkswagen', model: 'Passat', tier: 'mid', size: 'family', hp: 150, rel: [7, 'Takes high mileage well when serviced regularly, which is why so many are taxis and company cars.'], com: [8, 'A relaxed long-distance car with lots of space.'] },
+  { make: 'Volkswagen', model: 'Tiguan', tier: 'mid', size: 'suv', hp: 150, rel: [6, 'Generally solid, but some 2.0 TDI and early turbo petrol engines have had oil and timing issues. Check service history.'], com: [7, 'Comfortable and roomy, with a high seating position.'] },
+  { make: 'Skoda', model: 'Octavia', tier: 'budget', size: 'family', hp: 150, rel: [7, 'Mechanically close to the Golf with a similar reputation. Check the automatic gearbox history.'], com: [8, 'Praised for space: big boot and lots of rear legroom.'] },
+  { make: 'Skoda', model: 'Fabia', tier: 'budget', size: 'small', hp: 80, rel: [7, 'Simple mechanics, cheap parts, few faults.'], com: [6, 'Comfortable around town; small engines feel strained on the motorway.'] },
+  { make: 'Skoda', model: 'Kodiaq', tier: 'mid', size: 'suv', hp: 150, rel: [7, 'Sturdy and practical. Same engines as VW, so the same things to check.'], com: [8, 'Very spacious, quiet and comfortable on long drives.'] },
+  { make: 'Seat', model: 'Leon', tier: 'budget', size: 'family', hp: 115, rel: [6, 'Shares Golf parts and engines. Reputation is fair rather than great; service history matters.'], com: [6, 'Sporty and firm. Good seats, a bit noisy on rough roads.'] },
+  { make: 'Seat', model: 'Ibiza', tier: 'budget', size: 'small', hp: 95, rel: [6, 'Cheap to run, shares parts with the Polo. Some early turbo petrols had issues.'], com: [6, 'Fine for the city, firm over bumps.'] },
+  { make: 'Toyota', model: 'Corolla', tier: 'mid', size: 'family', noClutch: true, hp: 122, rel: [9, 'Toyota hybrids are known for lasting a very long time with few faults.'], com: [7, 'Smooth and quiet in town. The engine gets noisy when pushed.'], note: ['Hybrid battery', 'The big hybrid battery rarely fails, but a replacement outside warranty can cost well over 1,000 euro. Ask for the service history.'] },
+  { make: 'Toyota', model: 'Yaris', tier: 'budget', size: 'small', noClutch: true, hp: 100, rel: [9, 'Same hybrid technology as other Toyotas, very few problems over many years.'], com: [6, 'Fine in the city. Small inside, and road noise is noticeable on the motorway.'], note: ['Hybrid battery', 'Hybrid battery replacement outside warranty can cost over 1,000 euro. Ask for the service history.'] },
+  { make: 'Toyota', model: 'RAV4', tier: 'mid', size: 'suv', noClutch: true, hp: 218, rel: [9, 'Very dependable, especially the hybrid. Few common faults.'], com: [7, 'Comfortable and easy to live with; some engine noise under load.'] },
+  { make: 'Toyota', model: 'C-HR', match: ['chr'], tier: 'mid', size: 'suv', noClutch: true, hp: 122, rel: [9, 'Hybrid-only in most markets and very reliable.'], com: [6, 'Stylish but with limited rear visibility and a small boot.'] },
+  { make: 'Ford', model: 'Focus', tier: 'budget', size: 'family', hp: 125, rel: [6, 'Fun to drive and economical. The 1.0 EcoBoost uses a rubber timing belt running in oil, so a missed change can be costly.'], com: [7, 'Sharp handling with a slightly firmer ride.'], note: ['Belt in oil', 'On the 1.0 EcoBoost, check when the timing belt was last replaced.'] },
+  { make: 'Ford', model: 'Fiesta', tier: 'budget', size: 'small', hp: 100, rel: [6, 'Cheap and easy to fix. Early EcoBoost and automatic versions have a mixed record.'], com: [6, 'Great handling, firm ride.'] },
+  { make: 'Ford', model: 'Kuga', tier: 'mid', size: 'suv', hp: 150, rel: [5, 'Mixed record: some engine and cooling issues on certain years. Check recalls with the dealer.'], com: [7, 'Comfortable and roomy.'] },
+  { make: 'Hyundai', model: 'Tucson', tier: 'mid', size: 'suv', hp: 132, rel: [7, 'Owners report few major faults. Bigger tyres cost more.'], com: [7, 'Comfortable and easy to get in and out of.'] },
+  { make: 'Hyundai', model: 'i30', tier: 'budget', size: 'family', hp: 120, rel: [7, 'Dependable with a good record in inspection statistics.'], com: [7, 'Calm and comfortable, a little dull to drive.'] },
+  { make: 'Hyundai', model: 'i20', tier: 'budget', size: 'small', hp: 84, rel: [7, 'Simple, cheap to run, few problems reported.'], com: [6, 'Fine around town; some road noise.'] },
+  { make: 'Kia', model: 'Sportage', tier: 'mid', size: 'suv', hp: 136, rel: [7, 'Generally dependable. Newer cars may still have part of the long manufacturer warranty.'], com: [7, 'Comfortable ride and roomy cabin, some road noise at speed.'] },
+  { make: 'Kia', model: 'Ceed', tier: 'budget', size: 'family', hp: 120, rel: [7, 'Solid, with few faults in inspection statistics.'], com: [7, 'Comfortable and quiet enough for long drives.'] },
+  { make: 'Kia', model: 'Picanto', tier: 'budget', size: 'small', hp: 67, rel: [7, 'Simple and cheap to keep running.'], com: [5, 'Basic: noisy on motorways, best kept for the city.'] },
+  { make: 'Nissan', model: 'Qashqai', tier: 'mid', size: 'suv', hp: 115, rel: [7, 'Very common and usually reliable. Check clutch and flywheel on high-mileage diesels.'], com: [7, 'Soft ride and comfortable seats.'], note: ['Very common', 'Plenty on the market, so parts are easy to find.'] },
+  { make: 'Nissan', model: 'Juke', tier: 'mid', size: 'suv', hp: 117, rel: [6, 'Fair record. The small turbo petrol is the usual choice.'], com: [6, 'Firm ride, limited rear space.'] },
+  { make: 'Renault', model: 'Clio', tier: 'budget', size: 'small', hp: 90, rel: [6, 'Fine overall; electrics and early turbo petrols are the weaker spots.'], com: [7, 'Comfortable and quiet for a small car.'] },
+  { make: 'Renault', model: 'Captur', tier: 'budget', size: 'suv', hp: 100, rel: [6, 'Average record. Sliding rear seat and electrics are worth checking.'], com: [7, 'Soft ride and good visibility.'] },
+  { make: 'Peugeot', model: '208', tier: 'budget', size: 'small', hp: 100, rel: [6, 'Good to drive. Early 1.2 PureTech petrols had a rubber belt in oil, so check its service history.'], com: [7, 'Light steering, comfortable ride.'], note: ['Belt in oil', 'The 1.2 PureTech petrol uses a rubber belt running in oil. Check the service history.'] },
+  { make: 'Peugeot', model: '2008', tier: 'budget', size: 'suv', hp: 110, rel: [6, 'Similar to the 208: stylish, with the PureTech belt as the main thing to check.'], com: [7, 'Comfortable with a modern cabin.'] },
+  { make: 'Peugeot', model: '308', tier: 'budget', size: 'family', hp: 130, rel: [6, 'Decent, but electrics and PureTech engines vary by year.'], com: [7, 'Comfortable and refined.'] },
+  { make: 'Citroen', model: 'C3', tier: 'budget', size: 'small', hp: 83, rel: [6, 'Cheap to run. Some early PureTech engine and electrics issues.'], com: [8, 'Soft, comfortable ride is its strong point.'] },
+  { make: 'Opel', model: 'Corsa', match: ['vauxhall corsa'], tier: 'budget', size: 'small', hp: 100, rel: [6, 'Cheap and common; mixed record on certain engines and electrics.'], com: [6, 'Fine for the city, a little noisy at speed.'] },
+  { make: 'Opel', model: 'Astra', match: ['vauxhall astra'], tier: 'budget', size: 'family', hp: 130, rel: [6, 'Average record. Some turbo diesels need careful servicing.'], com: [7, 'Comfortable seats and a calm ride.'] },
+  { make: 'Mazda', model: '3', tier: 'mid', size: 'family', hp: 122, rel: [8, 'Simple naturally aspirated petrols have a very good record.'], com: [7, 'Refined with great seats, but a small rear.'] },
+  { make: 'Mazda', model: 'CX-5', tier: 'mid', size: 'suv', hp: 165, rel: [8, 'Dependable. Older diesels need regular longer drives for the particulate filter.'], com: [8, 'Quiet, comfortable and well built.'] },
+  { make: 'Honda', model: 'Civic', tier: 'mid', size: 'family', hp: 129, rel: [8, 'Strong record, especially the naturally aspirated petrols.'], com: [7, 'Spacious inside; firm ride on some versions.'] },
+  { make: 'Honda', model: 'Jazz', tier: 'budget', size: 'small', hp: 90, rel: [9, 'One of the most reliable small cars, with very few faults reported.'], com: [7, 'Roomy and practical with a comfortable ride.'] },
+  { make: 'BMW', model: '3 Series', match: ['3-series', '3er', '320d', '3-serie'], tier: 'premium', size: 'family', hp: 184, rel: [6, 'Great to drive, but parts cost more. Some early diesels had timing chain problems.'], com: [8, 'Refined and strong on long journeys. Run-flat tyres ride harder.'], note: ['Premium parts costs', 'Premium brands usually cost more to maintain, and run-flat tyres are pricier.'] },
+  { make: 'BMW', model: '1 Series', match: ['1-series', '1er', '1-serie'], tier: 'premium', size: 'small', hp: 150, rel: [6, 'Fun to drive; parts cost more than average.'], com: [7, 'Firm but composed.'] },
+  { make: 'Audi', model: 'A3', tier: 'premium', size: 'family', hp: 150, rel: [7, 'Mostly solid. Automatic gearbox servicing matters.'], com: [7, 'Well built with a quiet cabin.'] },
+  { make: 'Audi', model: 'A4', tier: 'premium', size: 'family', hp: 150, rel: [7, 'Mostly solid with good cabin build. Premium parts costs apply.'], com: [8, 'Quiet and comfortable on long drives.'] },
+  { make: 'Mercedes-Benz', model: 'C-Class', match: ['c class', 'c-klasse', 'c200', 'c220'], tier: 'premium', size: 'family', hp: 170, rel: [6, 'Comfortable and well made, but premium repair bills and some electrics issues.'], com: [9, 'A very comfortable, quiet long-distance car.'] },
+  { make: 'Volvo', model: 'XC60', tier: 'premium', size: 'suv', hp: 190, rel: [7, 'Strong safety and generally solid. Complex electronics on newer cars.'], com: [9, 'Very comfortable seats and a calm ride.'] },
+  { make: 'Dacia', model: 'Sandero', tier: 'budget', size: 'small', hp: 90, rel: [7, 'Basic, simple and cheap to fix, which keeps problems small.'], com: [5, 'Basic comfort and noticeable road noise.'] },
+  { make: 'Dacia', model: 'Duster', tier: 'budget', size: 'suv', hp: 115, rel: [7, 'Simple and tough. Fewer electronics to go wrong.'], com: [6, 'Soft ride but plenty of noise at speed.'] },
+  { make: 'Suzuki', model: 'Swift', tier: 'budget', size: 'small', hp: 90, rel: [8, 'Light and simple with a very good record.'], com: [6, 'Fine in town, a bit noisy on the motorway.'] },
+  { make: 'Tesla', model: 'Model 3', tier: 'premium', size: 'family', noClutch: true, hp: 283, rel: [6, 'Motor and battery generally hold up well. Build quality, suspension parts and trim have been the weak points.'], com: [7, 'Quiet and quick, but the ride is firm.'], note: ['Electric car', 'No clutch, oil or timing belt. Tyres wear faster because of weight and instant power.'] },
+];
+
+const TIER_K: Record<Tier, number> = { budget: 0.85, mid: 1, premium: 1.45 };
+const SIZE_K: Record<Size, number> = { small: 0.85, family: 1, suv: 1.2 };
+
+function norm(s: string) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function find(make: string, model: string): Model | undefined {
+  const mk = norm(make);
+  const md = norm(model);
+  return MODELS.find(
+    (m) =>
+      norm(m.make) === mk &&
+      (norm(m.model) === md || (m.match ?? []).some((a) => norm(a) === md || norm(a) === `${mk} ${md}`)),
+  );
+}
+
+function build(m: Model): CarDetails {
+  const k = TIER_K[m.tier] * SIZE_K[m.size];
+  const r = (n: number) => Math.round(n * k);
+  const range = (a: number, b: number): Range => [r(a), r(b)];
+  const noClutch = m.noClutch ?? false;
+  return {
+    hp: m.hp,
+    kw: Math.round(m.hp * 0.7355),
+    parts: [
+      ['Front brake pads', range(35, 65)],
+      ['Front brake discs (pair)', range(70, 140)],
+      ['Tyre (each)', range(70, 130)],
+      ['Battery', range(100, 180)],
+      ['Clutch kit', noClutch ? [0, 0] : range(300, 650)],
+    ],
+    reliability: { score: m.rel[0], opinion: m.rel[1] },
+    comfort: { score: m.com[0], opinion: m.com[1] },
+    notes: m.note ? [{ title: m.note[0], text: m.note[1] }] : [],
+  };
+}
+
+export const DATABASE_UPDATED = '2026-12-17';
+export const DATABASE_SIZE = MODELS.length;
+
+// General sources the scores are based on. Links go to the organisations' sites, not to copied text.
+export const DATABASE_SOURCES = [
+  { title: 'ADAC breakdown statistics (Germany)', url: 'https://www.adac.de' },
+  { title: 'TÜV Report (German inspection results)', url: 'https://www.tuev-verband.de' },
+  { title: 'Euro NCAP (safety ratings)', url: 'https://www.euroncap.com' },
+];
+
+/** Details for a model from the curated database, or undefined if it is not in there. */
+export function databaseDetails(make: string, model: string): CarDetails | undefined {
+  const m = find(make, model);
+  return m ? build(m) : undefined;
+}

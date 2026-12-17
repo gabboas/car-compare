@@ -17,6 +17,7 @@ import { useCompare } from '@/context/compare-context';
 import { useCountry } from '@/hooks/use-country';
 import { useCarReviews } from '@/hooks/use-car-reviews';
 import { useCarResearch } from '@/hooks/use-car-research';
+import { useCarOfficial } from '@/hooks/use-car-official';
 import { useTheme } from '@/hooks/use-theme';
 
 // The rows of the comparison table. Tap a row to see the details behind it.
@@ -46,7 +47,10 @@ export default function CompareScreen() {
   const [open, setOpen] = useState<RowKey>('maintenance');
   const { country, status, locate } = useCountry();
   const reviews = useCarReviews(cars.length >= 2 ? cars : []);
-  const research = useCarResearch(cars.length >= 2 ? cars : [], country.code);
+  const live = useCarResearch(cars.length >= 2 ? cars : [], country.code);
+  const official = useCarOfficial(cars.length >= 2 ? cars : []);
+  // Put the free official specs next to the live research for each car.
+  const research: ResearchMap = Object.fromEntries(cars.map((c) => [c.id, { ...live[c.id], official: official[c.id] }]));
 
   return (
     <Screen title="Compare" subtitle="Your cars side by side">
