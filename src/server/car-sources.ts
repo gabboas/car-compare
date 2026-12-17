@@ -6,12 +6,13 @@
  * app itself. That avoids browser CORS problems and keeps one place to fix
  * if a source changes.
  *
- * Sources:
- *   1. Starter list   our own hand-picked list (src/data/cars.ts)
- *   2. NHTSA vPIC     US government vehicle database (free, no key)
- *   3. Wikidata       community knowledge base, free (CC0 data)
- *   4. EEA            EU registrations of new cars in Ireland (free)
- *   5. FuelEconomy    US EPA vehicle list (free)
+ * Sources, European ones first (they count for more when ranking results):
+ *   1. Starter list   our own hand-picked list of cars popular in Ireland
+ *   2. RDW            Dutch national vehicle registry, every car on Dutch roads (free)
+ *   3. EEA            EU registrations of new cars in Ireland (free)
+ *   4. Wikidata       community knowledge base, worldwide, free (CC0 data)
+ *   5. NHTSA vPIC     US government vehicle database (free, no key)
+ *   6. FuelEconomy    US EPA vehicle list (free)
  *
  * Every source can fail (sites go down for maintenance). A failed source is
  * reported as "failed" and the others still answer.
@@ -19,15 +20,32 @@
 
 import { CARS, type Car, type SearchResponse, type SourceReport } from '@/data/cars';
 
-type SourceId = 'curated' | 'nhtsa' | 'wikidata' | 'eea' | 'fueleconomy';
+type SourceId = 'curated' | 'rdw' | 'eea' | 'wikidata' | 'nhtsa' | 'fueleconomy';
 type Candidate = { make: string; model: string };
 
 const SOURCE_NAMES: Record<SourceId, string> = {
   curated: 'Starter list',
-  nhtsa: 'NHTSA (US)',
-  wikidata: 'Wikidata',
+  rdw: 'RDW (Netherlands)',
   eea: 'EEA (EU)',
+  wikidata: 'Wikidata',
+  nhtsa: 'NHTSA (US)',
   fueleconomy: 'EPA FuelEconomy (US)',
+};
+
+// How much each source counts when ranking results. European sources count
+// double, because that's the market this app is for. Lower number = less weight.
+const WEIGHT: Record<SourceId, number> = {
+  curated: 2,
+  rdw: 2,
+  eea: 2,
+  wikidata: 1,
+  nhtsa: 0.5,
+  fueleconomy: 0.5,
+};
+const ORDER: SourceId[] = ['curated', 'rdw', 'eea', 'wikidata', 'nhtsa', 'fueleconomy'];
+const sourceWeight = (name: string) => {
+  const id = ORDER.find((i) => SOURCE_NAMES[i] === name);
+  return id ? WEIGHT[id] : 0;
 };
 
 // Makes that are common in Ireland. Used to find the make inside a name
@@ -256,6 +274,53 @@ async function fromEea(tokens: string[]): Promise<Candidate[]> {
   });
 }
 
+// RDW: the Dutch vehicle registry publishes every registered car as open data.
+// We ask it for the most common make/model names that start with the typed words.
+// Words are stripped to letters and digits, so nothing can break out of the query.
+const BODY_WORDS = new Set([
+  'SPORTBACK', 'LIMOUSINE', 'CABRIOLET', 'CABRIO', 'COMBI', 'AVANT', 'TOURING', 'SEDAN',
+  'HATCHBACK', 'ESTATE', 'COUPE', 'VARIANT', 'WAGON', 'SPORTSVAN', 'SW',
+]);
+
+function tidyRdwModel(raw: string) {
+  const words = raw.trim().split(/\s+/);
+  // Drop body-style words at the end ("A3 SPORTBACK" -> "A3") so cars group together.
+  while (words.length > 1 && BODY_WORDS.has(words[words.length - 1].toUpperCase())) words.pop();
+  return words
+    .map((w) => (w.length <= 3 || /\d/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()))
+    .join(' ');
+}
+
+async function fromRdw(tokens: string[]): Promise<Candidate[]> {
+  const words = tokens.map((t) => t.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()).filter(Boolean);
+  if (words.length === 0) return [];
+  return cached(`rdw:${words.join(' ')}`, DAY, async () => {
+    const perWord = words
+      .map(
+        (w) =>
+          `(upper(merk) like '${w}%' OR upper(handelsbenaming) like '${w}%' OR upper(handelsbenaming) like '% ${w}%')`,
+      )
+      .join(' AND ');
+    const json = await fetchJson(
+      'https://opendata.rdw.nl/resource/m9d7-ebf2.json?' +
+        new URLSearchParams({
+          $select: 'merk,handelsbenaming,count(*) as n',
+          $where: `voertuigsoort='Personenauto' AND ${perWord}`,
+          $group: 'merk,handelsbenaming',
+          $having: 'count(*) > 50', // ignore one-off typos and rare imports
+          $order: 'n DESC',
+          $limit: '60',
+        }),
+      10000,
+    );
+    const rows: { merk?: string; handelsbenaming?: string }[] = Array.isArray(json) ? json : [];
+    return rows
+      .filter((r) => r.merk && r.handelsbenaming)
+      .map((r) => ({ make: canonicalMake(r.merk!), model: tidyRdwModel(r.handelsbenaming!) }))
+      .filter((c) => matches(c, words));
+  });
+}
+
 // EPA FuelEconomy: lists models by make and year, so we only ask about makes
 // the other sources already found, for two sample years.
 async function fromFuelEconomy(tokens: string[], makes: string[]): Promise<Candidate[]> {
@@ -320,22 +385,30 @@ export async function searchCars(query: string): Promise<SearchResponse> {
     // First round: these sources can answer on their own, in parallel.
     await Promise.all([
       run('curated', () => fromCurated(tokens)),
-      run('nhtsa', () => fromNhtsa(tokens)),
-      run('wikidata', () => fromWikidata(tokens, query)),
+      run('rdw', () => fromRdw(tokens)),
       run('eea', () => fromEea(tokens)),
+      run('wikidata', () => fromWikidata(tokens, query)),
+      run('nhtsa', () => fromNhtsa(tokens)),
     ]);
     // Second round: FuelEconomy needs a make, taken from what was found so far.
     const makes = [...new Set([...found.values()].map((c) => c.make))];
     await run('fueleconomy', () => fromFuelEconomy(tokens, makes));
   }
 
+  // Rank by weighted agreement (European sources count more), then by name.
+  const score = (c: Car) => c.sources!.reduce((sum, name) => sum + sourceWeight(name), 0);
+  for (const car of found.values()) {
+    car.sources!.sort((a, b) => sourceWeight(b) - sourceWeight(a));
+  }
   const results = [...found.values()]
     .sort(
       (a, b) =>
+        score(b) - score(a) ||
         b.sources!.length - a.sources!.length ||
         `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`),
     )
     .slice(0, 25);
+  reports.sort((a, b) => ORDER.indexOf(a.id as SourceId) - ORDER.indexOf(b.id as SourceId));
 
   return { query, fetchedAt: new Date().toISOString(), results, sources: reports };
 }

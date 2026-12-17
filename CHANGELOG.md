@@ -5,6 +5,9 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 
+### Changed
+- Car search now prefers European sources: added the Dutch RDW vehicle registry, and results from European sources rank above US ones.
+
 ### Fixed
 - When online car search can't reach the server, the picker now says so and shows the reason, instead of claiming no source knows the car. The search request also gives up after 25 seconds.
 
