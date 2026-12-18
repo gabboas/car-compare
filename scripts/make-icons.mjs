@@ -11,7 +11,7 @@
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
-import { ARCADE, BLACK_CAR, CAR, RED_CAR, SHINE, VS, flip } from '../src/constants/arcade-art.ts';
+import { ARCADE, BLACK_CAR, BURST, BURST_PALETTE, CAR, NAME_BANGER, NAME_CAR, RED_CAR, SHINE, VS, flip } from '../src/constants/arcade-art.ts';
 
 const OUT = new URL('../assets/images/', import.meta.url);
 
@@ -37,11 +37,15 @@ function scene({ grid = 64, bg = true, mono = null }) {
   const cv = canvas(grid, bg ? hex(ARCADE.night) : [0, 0, 0, 0]);
   if (bg) background(cv);
   const ox = Math.floor((grid - 64) / 2); // offset so the 64-wide art sits in the middle
-  const carY = ox + 34;
+  const mid = (w) => ox + Math.floor((64 - w) / 2); // left edge that centres a drawing 64 wide
+  // Explosion with the VS in its middle, the two cars under it, then the name on two lines.
+  stamp(cv, BURST, BURST_PALETTE, mid(BURST[0].length), ox, mono);
+  const carY = ox + 21;
   stamp(cv, CAR, BLACK_CAR, ox + 2, carY, mono); // P1 faces right
   stamp(cv, flip(CAR), RED_CAR, ox + 32, carY, mono); // P2 faces left
-  const vsX = ox + Math.floor((64 - VS[0].length) / 2);
-  stamp(cv, VS, SHINE, vsX, ox + 15, mono);
+  stamp(cv, VS, SHINE, mid(VS[0].length), ox + Math.floor((BURST.length - VS.length) / 2), mono);
+  stamp(cv, NAME_CAR, SHINE, mid(NAME_CAR[0].length), ox + 39, mono);
+  stamp(cv, NAME_BANGER, SHINE, mid(NAME_BANGER[0].length), ox + 50, mono);
   return cv;
 }
 

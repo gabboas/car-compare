@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -12,7 +12,19 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { PixelSprite } from '@/components/pixel-sprite';
-import { BLACK_CAR, CAR, RED_CAR, SHINE, VS, flip } from '@/constants/arcade-art';
+import {
+  BLACK_CAR,
+  BURST,
+  BURST_PALETTE,
+  CAR,
+  FLAG,
+  FLAG_PALETTE,
+  NAME,
+  RED_CAR,
+  SHINE,
+  VS,
+  flip,
+} from '@/constants/arcade-art';
 
 const CAR_LEFT = CAR; // black car, facing right
 const CAR_RIGHT = flip(CAR); // red car, facing left
@@ -77,21 +89,35 @@ export function ArcadeLogo({ px = 2, play = true }: Props) {
       onPress={run}
       accessibilityRole="image"
       accessibilityLabel="Car vs Banger logo: a black car and a red car facing each other with VS between them"
-      style={styles.row}>
-      <Animated.View style={leftStyle}>
-        <PixelSprite sprite={CAR_LEFT} palette={BLACK_CAR} px={px} />
-      </Animated.View>
-      <Animated.View style={[styles.vs, { marginHorizontal: px, marginBottom: px * 3 }, vsStyle]}>
-        <PixelSprite sprite={VS} palette={SHINE} px={px} />
-      </Animated.View>
-      <Animated.View style={rightStyle}>
-        <PixelSprite sprite={CAR_RIGHT} palette={RED_CAR} px={px} />
-      </Animated.View>
+      style={styles.logo}>
+      <View style={styles.row}>
+        <Animated.View style={leftStyle}>
+          <PixelSprite sprite={CAR_LEFT} palette={BLACK_CAR} px={px} />
+        </Animated.View>
+        <Animated.View style={[styles.vs, { marginHorizontal: px, marginBottom: px * 3 }, vsStyle]}>
+          {/* The explosion sits behind the VS, a little bigger than it. */}
+          <View style={[styles.burst, { left: -(BURST[0].length - VS[0].length) * px / 2, top: -(BURST.length - VS.length) * px / 2 }]}>
+            <PixelSprite sprite={BURST} palette={BURST_PALETTE} px={px} />
+          </View>
+          <PixelSprite sprite={VS} palette={SHINE} px={px} />
+        </Animated.View>
+        <Animated.View style={rightStyle}>
+          <PixelSprite sprite={CAR_RIGHT} palette={RED_CAR} px={px} />
+        </Animated.View>
+      </View>
+      {/* The app name, between two checkered flags. */}
+      <View style={[styles.row, { marginTop: px * 2, alignItems: 'center', gap: px * 2 }]}>
+        <PixelSprite sprite={FLAG} palette={FLAG_PALETTE} px={px} />
+        <PixelSprite sprite={NAME} palette={SHINE} px={px} />
+        <PixelSprite sprite={flip(FLAG)} palette={FLAG_PALETTE} px={px} />
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  logo: { alignSelf: 'center', alignItems: 'center' },
+  burst: { position: 'absolute', zIndex: -1 },
   row: { flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'center' },
   vs: { zIndex: 2 },
 });

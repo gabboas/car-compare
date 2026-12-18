@@ -255,3 +255,56 @@ export const ARCADE = {
   hpGreen: '#3DDC6A',
   hpRed: '#FF3B30',
 } as const;
+
+// ---------- Logo extras: explosion behind the VS, checkered flags, the app name ----------
+
+// Plain arcade lettering for the app name: yellow on top fading to orange,
+// with a 1-pixel dark outline. Letters are 2 columns apart so the outlines
+// don't swallow the gaps (the fancy `shine` look is too heavy for small words).
+export function flatText(text: string): Sprite {
+  const shape = joinShapes(text.toUpperCase().split('').map((ch) => FONT[ch] ?? FONT[' ']), 2);
+  const h = shape.length;
+  const w = shape[0].length;
+  const filled = (r: number, c: number) => shape[r - 1]?.[c - 1] === '#';
+  return Array.from({ length: h + 2 }, (_, r) =>
+    Array.from({ length: w + 2 }, (_, c) => {
+      if (filled(r, c)) return (r - 1) / (h - 1) < 0.45 ? 'Y' : 'O';
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (filled(r + dr, c + dc)) return 'K';
+      return '.';
+    }).join(''),
+  );
+}
+export const NAME: Sprite = flatText('CAR VS BANGER');
+export const NAME_CAR: Sprite = flatText('CAR');
+export const NAME_BANGER: Sprite = flatText('BANGER');
+
+// Name colours: the shiny yellow of the VS (SHINE), used as is.
+export const NAME_PALETTE: Palette = SHINE;
+
+// A spiky explosion, drawn by a formula: the radius gets bigger and smaller
+// as we go round the circle, which makes the points. R red, O orange, Y yellow, K outline.
+export function burst(width: number, height: number, points = 12): Sprite {
+  const cx = (width - 1) / 2;
+  const cy = (height - 1) / 2;
+  return Array.from({ length: height }, (_, r) =>
+    Array.from({ length: width }, (_, c) => {
+      const dx = (c - cx) / (width / 2);
+      const dy = (r - cy) / (height / 2);
+      const d = Math.hypot(dx, dy);
+      // Zig-zag between short and long radius: sharp points, like a comic explosion.
+      const turn = ((Math.atan2(dy, dx) / (2 * Math.PI)) * points + points) % 1;
+      const edge = 0.5 + 0.5 * Math.abs(2 * turn - 1);
+      if (d > edge) return '.';
+      if (d > edge - 0.1) return 'K';
+      return d > edge * 0.8 ? 'R' : d > edge * 0.55 ? 'O' : 'Y';
+    }).join(''),
+  );
+}
+export const BURST_PALETTE: Palette = { K: '#3A0700', R: '#E8220F', O: '#FF8A00', Y: '#FFD21A' };
+export const BURST: Sprite = burst(33, 27);
+
+// A small checkered flag. K black, W white.
+export const FLAG: Sprite = Array.from({ length: 10 }, (_, r) =>
+  Array.from({ length: 12 }, (_, c) => (r === 0 || r === 9 || c === 0 || c === 11 ? 'K' : (Math.floor((r - 1) / 2) + Math.floor((c - 1) / 2)) % 2 ? 'K' : 'W')).join(''),
+);
+export const FLAG_PALETTE: Palette = { K: '#08080C', W: '#FFFFFF' };

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -14,6 +14,8 @@ import Animated, {
 import { PixelSprite } from '@/components/pixel-sprite';
 import {
   ARCADE,
+  NAME,
+  NAME_PALETTE,
   BLACK_CAR,
   CAR,
   REF,
@@ -28,14 +30,13 @@ import {
   textSprite,
   type Sprite,
 } from '@/constants/arcade-art';
-import { Fonts } from '@/constants/theme';
 
 /*
- * The intro when the app starts (about 6 seconds, tap to skip), styled like
+ * The intro when the app starts (about 8 seconds, tap to skip), styled like
  * the "versus" screen of an old arcade fighting game. All drawings are our own
  * pixel art from src/constants/arcade-art.ts.
  *
- * The story, on a timeline in milliseconds (ms):
+ * The story (trimmed: just the name, the fight and TAP TO START), on a timeline in milliseconds (ms):
  *      0  blue and red halves slide in, health bars drop down
  *    350  the black CAR (left) and red BANGER (right) drive in
  *    900  a giant yellow VS falls into the middle: flash and screen shake
@@ -43,7 +44,7 @@ import { Fonts } from '@/constants/theme';
  *   2000  "ROUND 1", then "FIGHT!" (the robot referee waves the flag)
  *   3000  both cars charge, crash at 3250: the banger's health drops to zero
  *   3500  "K.O.!", the banger smokes, the VS drops back between the cars
- *   4600  "KEEP THE CAR. SKIP THE BANGER."  and  "TAP TO START"
+ *   4600  "TAP TO START" blinks; the name stays until the end (7.8 s)
  *
  * How it works: one number, `t`, counts from 0 to TOTAL ms. Every moving
  * thing works out where it should be from `t` (with `interpolate`: "between
@@ -51,22 +52,15 @@ import { Fonts } from '@/constants/theme';
  * screen frame, so it stays smooth.
  */
 
-const TOTAL = 6200; // ms
+const TOTAL = 7800; // ms
 
 // Pixel words, made once.
-const ROUND_1 = textSprite('ROUND 1', 'T');
 const FIGHT = shine(textShape('FIGHT!'), 4);
 const KO = shine(textShape('K.O.!'), 4);
-const KEEP = textSprite('KEEP THE CAR.', 'T');
-const SKIP = textSprite('SKIP THE BANGER.', 'T');
 const TAP = textSprite('TAP TO START', 'T');
-const P1_NAME = textSprite('CAR', 'T');
-const P2_NAME = textSprite('BANGER', 'T');
-const TIMER = textSprite('99', 'T');
-const TITLE = shine(textShape('CAR VS BANGER'), 4);
-// The name uses the same shiny lettering as the VS, but in white and pale blue.
-const TITLE_COLORS = { W: '#FFFFFF', Y: '#FFFFFF', O: '#E3E9FF', D: '#AEBBF2', K: '#0A0820', X: '#000000' };
-const WHITE = { T: ARCADE.white };
+// The app name uses the same shiny yellow lettering as the VS and the logo.
+const TITLE = NAME;
+const TITLE_COLORS = NAME_PALETTE;
 const YELLOW = { T: ARCADE.yellow };
 const CAR_RIGHT = flip(CAR);
 
@@ -107,7 +101,7 @@ type Layout = {
   vsRestY: number; // top of the VS when it sits on the bonnets
   titlePx: number; // pixel size of the app name
   titleTop: number; // top of the app name, just above the VS
-  bannerY: number; // middle of the space for ROUND 1, FIGHT!, K.O.!
+  bannerY: number; // middle of the space for FIGHT!, K.O.!
 };
 
 function makeLayout(w: number, h: number): Layout {
@@ -229,8 +223,7 @@ function Scene({ t, L }: { t: SharedValue<number>; L: Layout }) {
 
       {/* Words */}
       <Title t={t} L={L} />
-      <Banner t={t} L={L} y={L.bannerY} a={2000} b={2550} sprite={ROUND_1} palette={WHITE} scale={2} />
-      <Banner t={t} L={L} y={L.bannerY} a={2600} b={3000} sprite={FIGHT} palette={SHINE} scale={2} />
+      <Banner t={t} L={L} y={L.bannerY} a={2300} b={3000} sprite={FIGHT} palette={SHINE} scale={2} />
       <Banner t={t} L={L} y={L.bannerY} a={3500} b={4500} sprite={KO} palette={SHINE} scale={3} />
       <Outro t={t} L={L} />
 
@@ -386,8 +379,7 @@ function Puff({ i, t, L }: { i: number; t: SharedValue<number>; L: Layout }) {
 function Hud({ t, L }: { t: SharedValue<number>; L: Layout }) {
   const { px, w } = L;
   const margin = px * 4;
-  const timerW = TIMER[0].length * px * 2 + px * 6;
-  const barW = (w - timerW - margin * 2) / 2;
+  const barW = (w - px * 6 - margin * 2) / 2;
   const barH = px * 5;
   const drop = useAnimatedStyle(() => ({ transform: [{ translateY: (seg(t.get(), 150, 500) - 1) * barH * 6 }] }));
   // P1 takes a small hit in the crash, P2 loses everything.
@@ -406,15 +398,9 @@ function Hud({ t, L }: { t: SharedValue<number>; L: Layout }) {
 
   return (
     <Animated.View style={[styles.abs, styles.hud, { top: margin * 2, left: margin, right: margin }, drop]}>
-      <View style={{ gap: px * 2 }}>
-        {bar(p1, p1Dmg, 'left')}
-        <PixelSprite sprite={P1_NAME} palette={WHITE} px={Math.max(2, px / 1.5)} />
-      </View>
-      <PixelSprite sprite={TIMER} palette={YELLOW} px={px * 2} style={{ marginHorizontal: px * 3 }} />
-      <View style={{ gap: px * 2, alignItems: 'flex-end' }}>
-        {bar(p2, p2Dmg, 'right')}
-        <PixelSprite sprite={P2_NAME} palette={WHITE} px={Math.max(2, px / 1.5)} />
-      </View>
+      {bar(p1, p1Dmg, 'left')}
+      <View style={{ width: px * 6 }} />
+      {bar(p2, p2Dmg, 'right')}
     </Animated.View>
   );
 }
@@ -445,14 +431,13 @@ function Banner({ t, L, y, a, b, sprite, palette, scale }: BannerProps) {
   );
 }
 
-// The app name above the VS. It appears once the VS has landed, steps aside
-// for the fight, and comes back for the ending.
+// The app name above the VS. It appears once the VS has landed and stays to the end.
 function Title({ t, L }: { t: SharedValue<number>; L: Layout }) {
   const style = useAnimatedStyle(() => {
     const v = t.get();
-    const show = seg(v, 1800, 2000) - seg(v, 2900, 3000) + seg(v, 4500, 4700);
+    const show = seg(v, 1800, 2000);
     const pop = interpolate(v, [1800, 1950, 2050], [1.6, 0.95, 1], Extrapolation.CLAMP);
-    return { opacity: show, transform: [{ scale: v < 4500 ? pop : 1 }] };
+    return { opacity: show, transform: [{ scale: pop }] };
   });
   return (
     <Animated.View pointerEvents="none" style={[styles.abs, styles.center, { top: L.titleTop }, style]}>
@@ -463,30 +448,14 @@ function Title({ t, L }: { t: SharedValue<number>; L: Layout }) {
 
 function Outro({ t, L }: { t: SharedValue<number>; L: Layout }) {
   const { px } = L;
-  const outroH = KEEP.length * px * 2 + px * 3;
-  const words = useAnimatedStyle(() => ({ opacity: seg(t.get(), 4600, 4800) }));
-  const skip = useAnimatedStyle(() => ({ opacity: seg(t.get(), 4900, 5100) }));
-  // "TAP TO START" blinks from the very beginning, like an arcade machine waiting for a coin.
+  // "TAP TO START" blinks, like an arcade machine waiting for a coin.
   const tap = useAnimatedStyle(() => ({ opacity: Math.floor(t.get() / 400) % 2 ? 0 : 1 }));
   return (
-    <>
-      <Animated.View pointerEvents="none" style={[styles.abs, styles.center, { top: L.titleTop - px * 4 - outroH, gap: px * 3 }]}>
-        <Animated.View style={words}>
-          <PixelSprite sprite={KEEP} palette={{ T: ARCADE.hpGreen }} px={px} />
-        </Animated.View>
-        <Animated.View style={skip}>
-          <PixelSprite sprite={SKIP} palette={{ T: ARCADE.hpRed }} px={px} />
-        </Animated.View>
+    <View pointerEvents="none" style={[styles.abs, styles.center, { bottom: px * 10 }]}>
+      <Animated.View style={tap}>
+        <PixelSprite sprite={TAP} palette={YELLOW} px={px} />
       </Animated.View>
-      <View pointerEvents="none" style={[styles.abs, styles.center, { bottom: px * 10, gap: px * 5 }]}>
-        <Text style={styles.credit} numberOfLines={1}>
-          built with help from Claude
-        </Text>
-        <Animated.View style={tap}>
-          <PixelSprite sprite={TAP} palette={YELLOW} px={px} />
-        </Animated.View>
-      </View>
-    </>
+    </View>
   );
 }
 
@@ -502,5 +471,4 @@ const styles = StyleSheet.create({
   puff: { backgroundColor: '#B8B8B8' },
   hud: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
   bar: { borderColor: ARCADE.white, backgroundColor: '#1A1030', overflow: 'hidden' },
-  credit: { textAlign: 'center', color: '#B9C2D9', fontFamily: Fonts.mono, fontSize: 12 },
 });
