@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { YearPicker } from '@/components/year-picker';
+import { CarVersion } from '@/components/version-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Pop, Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
@@ -13,10 +13,9 @@ import { useTheme } from '@/hooks/use-theme';
 // One car in a list: name and details on the left, an add/tick button on the right.
 export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
   const theme = useTheme();
-  const { cars, addCar, removeCar, setYear, hasCar, isFull } = useCompare();
+  const { cars, addCar, removeCar, hasCar, isFull } = useCompare();
+  const pickedCar = cars.find((c) => c.id === car.id);
   const picked = hasCar(car.id);
-  // The year belongs to the picked car, so the year chips only appear once the car is picked.
-  const year = cars.find((c) => c.id === car.id)?.year;
   const { budget } = useBudget();
   const { country } = useCountry();
   const fit = checkBudget(car.make, car.model, budget, country);
@@ -71,15 +70,10 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
       </View>
     </Pressable>
     {picked ? (
-      <>
-        <ThemedText type="caption" themeColor="textSecondary">
-          Model year (changes reliability and comfort scores)
-        </ThemedText>
-        <YearPicker year={year} onPick={(y) => setYear(car.id, y)} />
-      </>
+      <CarVersion car={pickedCar ?? car} />
     ) : (
       <ThemedText type="caption" themeColor="textSecondary">
-        Pick the car first, then choose its model year.
+        Pick the car first, then choose its engine size and year.
       </ThemedText>
     )}
     </View>

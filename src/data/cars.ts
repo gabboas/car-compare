@@ -60,8 +60,10 @@ export const POPULAR_IDS = [
   'hyundai-tucson-16',
 ];
 
+// "Toyota Yaris Cross 1.5 L": the engine size is added once the user has chosen it.
 export function carName(car: Car) {
-  return `${car.make} ${car.model}`.trim();
+  const size = car.litres ? ` ${car.litres.toFixed(1)} L` : '';
+  return `${car.make} ${car.model}${size}`.trim();
 }
 
 // Simple search: every word typed must appear somewhere in the car's details.

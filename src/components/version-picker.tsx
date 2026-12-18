@@ -6,17 +6,16 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
 import { carName, type Car } from '@/data/cars';
-import { useCarVersions } from '@/hooks/use-car-versions';
+import { sizesFor, useCarVersions } from '@/hooks/use-car-versions';
 import { useTheme } from '@/hooks/use-theme';
 
-// Optional: tell us the fuel and engine size. Left on "Any", we compare the most common version
-// of each car and show power as a range.
-export function VersionPicker({ cars }: { cars: Car[] }) {
+// Engine size is required (fuel and year are optional). It changes power, fuel use and parts.
+export function VersionPicker({ cars, title = 'Year and engine' }: { cars: Car[]; title?: string }) {
   return (
     <Card>
-      <ThemedText type="heading">Pick the year and version (optional)</ThemedText>
+      <ThemedText type="heading">{title}</ThemedText>
       <ThemedText type="caption" themeColor="textSecondary">
-        Not sure? Leave it on Any. The model year changes the reliability and comfort scores (older cars score lower, see the row details). Fuel and engine size mainly change power and fuel use.
+        Choose the engine size you have in mind. Fuel and model year are optional: the year changes the reliability and comfort scores (older cars score lower, see the row details).
       </ThemedText>
       {cars.map((car) => (
         <CarVersion key={car.id} car={car} />
@@ -32,7 +31,7 @@ const styles = StyleSheet.create({
 });
 
 // Fuel and size chips for one car: only the versions that exist for that model.
-function CarVersion({ car }: { car: Car }) {
+export function CarVersion({ car }: { car: Car }) {
   const { setVersion, setYear } = useCompare();
   const theme = useTheme();
   const { loading, options } = useCarVersions(car.make, car.model);
@@ -52,7 +51,7 @@ function CarVersion({ car }: { car: Car }) {
   const fuelPicked = car.pickedVersion ? car.fuel : undefined;
   const fuels = options?.fuels ?? [];
   // Sizes: those of the chosen fuel, or of every fuel while on "Any fuel". Electric cars have none.
-  const sizes = [...new Set((fuelPicked ? fuels.filter((f) => f.fuel === fuelPicked) : fuels).flatMap((f) => f.litres))].sort((a, b) => a - b);
+  const sizes = sizesFor(options, fuelPicked);
 
   return (
     <View style={styles.car}>
@@ -85,7 +84,11 @@ function CarVersion({ car }: { car: Car }) {
       )}
       {sizes.length > 0 && (
         <View style={styles.chips}>
-          {chip('Any size', !car.litres || !car.pickedVersion, () => setVersion(car.id, fuelPicked, undefined))}
+          {!(car.pickedVersion && car.litres) && (
+            <ThemedText type="caption" style={{ color: theme.tint, fontWeight: '600' }}>
+              Choose the engine size:
+            </ThemedText>
+          )}
           {sizes.map((l) => chip(`${l.toFixed(1)} L`, !!car.pickedVersion && car.litres === l, () => setVersion(car.id, fuelPicked, l)))}
         </View>
       )}
