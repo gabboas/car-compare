@@ -16,27 +16,6 @@ import { useCountry } from '@/hooks/use-country';
 import { CARS, POPULAR_IDS } from '@/data/cars';
 import { useTheme } from '@/hooks/use-theme';
 
-const FEATURES = [
-  {
-    ios: 'wrench.and.screwdriver',
-    material: 'build',
-    title: 'Running costs',
-    text: 'Brakes, tyres, battery, clutch.',
-  },
-  {
-    ios: 'checkmark.shield',
-    material: 'verified_user',
-    title: 'Reliability',
-    text: 'Failure rates and owner signals.',
-  },
-  {
-    ios: 'gauge.with.dots.needle.67percent',
-    material: 'speed',
-    title: 'Power and comfort',
-    text: 'Official hp and a comfort score.',
-  },
-];
-
 // The first screen: a search box in the header, the 3 comparison slots,
 // popular cars to add with one tap, and what the app compares.
 export default function SearchScreen() {
@@ -89,23 +68,6 @@ export default function SearchScreen() {
         )}
         {popular.map((car) => (
           <CarRow key={car.id} car={car} />
-        ))}
-      </View>
-
-      <View style={styles.section}>
-        <ThemedText type="heading">What we compare</ThemedText>
-        {FEATURES.map((feature) => (
-          <Card key={feature.title} style={styles.feature}>
-            <View style={[styles.featureIcon, { backgroundColor: theme.backgroundElement }]}>
-              <Icon ios={feature.ios} material={feature.material} color={theme.tint} />
-            </View>
-            <View style={styles.featureText}>
-              <ThemedText type="smallBold">{feature.title}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {feature.text}
-              </ThemedText>
-            </View>
-          </Card>
         ))}
       </View>
     </Screen>

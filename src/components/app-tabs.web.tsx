@@ -34,7 +34,7 @@ export default function AppTabs() {
             <TabButton icon="emoji_events">Top choices</TabButton>
           </TabTrigger>
           <TabTrigger name="guide" href="/guide" asChild>
-            <TabButton icon="info">How it works</TabButton>
+            <TabButton icon="info">Info</TabButton>
           </TabTrigger>
         </TabBar>
       </TabList>
