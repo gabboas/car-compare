@@ -1,31 +1,70 @@
 import { StyleSheet } from 'react-native';
 
 import { Card } from '@/components/card';
+import { ExternalLink } from '@/components/external-link';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 
 // Explains how each number is worked out. Being open about the method
 // is a core promise of the app, so this gets its own tab.
-const SECTIONS = [
+const SECTIONS: {
+  title: string;
+  what: string;
+  how: string;
+  sources: { name: string; url?: string }[];
+  limits: string;
+}[] = [
   {
     title: 'Maintenance estimate',
-    text: 'We add up prices of 5 common parts: brake pads, discs, tyres, battery, clutch or timing belt.',
+    what: 'The mid-point price of 5 common parts: brake pads, brake discs, tyres, battery, and a clutch kit or timing belt.',
+    how: 'Each part has a low and high price in euro for Ireland. We add the 5 mid-points. Other countries use a simple exchange rate.',
+    sources: [{ name: 'Our own rough estimates, Dec 2026 (parts only, no labour)' }],
+    limits: 'Not live prices yet. Real prices from Micks Garage or Autodoc come later.',
   },
   {
     title: 'Reliability',
-    text: 'Part failure rates and costs, plus owner signals. We show what went in.',
+    what: 'A score from 1 to 10 for how likely the car is to give you trouble.',
+    how: 'We summarise public reputation in our own words: breakdown and inspection statistics, owner reports and known faults. Each fault we know about is listed under the car.',
+    sources: [
+      { name: 'ADAC breakdown statistics', url: 'https://www.adac.de' },
+      { name: 'TÜV inspection reports', url: 'https://www.tuv.com' },
+      { name: 'Owner reports and reviewer opinions (linked, not copied)' },
+    ],
+    limits: 'A judgement, not a measurement. A car with a full service history beats its score.',
   },
   {
     title: 'Power',
-    text: 'hp and kW from official specs.',
+    what: 'Horsepower (hp) and kilowatts (kW).',
+    how: 'We read official type-approval records of recent cars of that model and take the typical (median) value. Where that is missing we use our own estimate.',
+    sources: [{ name: 'RDW official vehicle data (Netherlands, covers most of Europe)', url: 'https://opendata.rdw.nl' }],
+    limits: 'Different engines of one model have different power. Pick the fuel or engine size for a closer match.',
   },
   {
     title: 'Comfort',
-    text: 'No official number exists, so we score it ourselves and show how.',
+    what: 'A score from 1 to 10 for ride, seats, noise and space.',
+    how: 'No official number exists, so this is our own score from general public opinion. It is a short summary, not a test result.',
+    sources: [{ name: 'Our own summary of public opinion, Dec 2026' }],
+    limits: 'Comfort is personal. Try the car before you buy.',
+  },
+  {
+    title: 'Best pick',
+    what: 'The car marked as the best choice in Compare and Top choices.',
+    how: 'Four things count equally, each scaled 0 to 10: reliability, comfort, power (most powerful car = 10) and parts cost (cheapest car = 10). The overall score is the average.',
+    sources: [{ name: 'Calculated in the app from the numbers above' }],
+    limits: 'Equal weights are a simple choice. You can see every input.',
   },
   {
     title: 'Where the numbers come from',
-    text: 'Each number shows its source and date. Full road tests are linked, not copied.',
+    what: 'The full list of data used in the app.',
+    how: 'Car names come from our own list plus RDW, Wikidata, NHTSA, EEA and EPA FuelEconomy. Photos are free Wikimedia Commons images, each with its own author and licence. Road tests are linked, never copied.',
+    sources: [
+      { name: 'RDW open data', url: 'https://opendata.rdw.nl' },
+      { name: 'Wikidata', url: 'https://www.wikidata.org' },
+      { name: 'Wikimedia Commons', url: 'https://commons.wikimedia.org' },
+      { name: 'NHTSA vPIC', url: 'https://vpic.nhtsa.dot.gov' },
+      { name: 'EPA FuelEconomy', url: 'https://www.fueleconomy.gov' },
+    ],
+    limits: 'Everything is free data, so some sources can be down. The app then uses the others.',
   },
 ];
 
@@ -39,7 +78,7 @@ const STORY = [
 
 export default function GuideScreen() {
   return (
-    <Screen title="How it works" subtitle="How we score">
+    <Screen title="Info" subtitle="How we score and where numbers come from">
       <Card>
         <ThemedText type="heading">Why I made this app</ThemedText>
         {STORY.map((paragraph) => (
@@ -54,8 +93,30 @@ export default function GuideScreen() {
       {SECTIONS.map((section) => (
         <Card key={section.title}>
           <ThemedText type="heading">{section.title}</ThemedText>
+          <ThemedText type="small" style={styles.text}>
+            {section.what}
+          </ThemedText>
+          <ThemedText type="smallBold">How it is worked out</ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.text}>
-            {section.text}
+            {section.how}
+          </ThemedText>
+          <ThemedText type="smallBold">Sources</ThemedText>
+          {section.sources.map((source) =>
+            source.url ? (
+              <ExternalLink key={source.name} href={source.url as never}>
+                <ThemedText type="link">
+                  {source.name}
+                </ThemedText>
+              </ExternalLink>
+            ) : (
+              <ThemedText key={source.name} type="small" themeColor="textSecondary">
+                {source.name}
+              </ThemedText>
+            ),
+          )}
+          <ThemedText type="smallBold">Limits</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.text}>
+            {section.limits}
           </ThemedText>
         </Card>
       ))}

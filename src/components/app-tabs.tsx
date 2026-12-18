@@ -31,7 +31,7 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="guide">
-        <NativeTabs.Trigger.Label>How it works</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Info</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="info.circle" md="info" />
       </NativeTabs.Trigger>
     </NativeTabs>
