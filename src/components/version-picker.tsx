@@ -9,6 +9,8 @@ import { carName, type Car } from '@/data/cars';
 import { allSizesToShow, fuelsFor, sizesFor, useCarVersions } from '@/hooks/use-car-versions';
 import { useTheme } from '@/hooks/use-theme';
 
+const ALL_FUELS = ['Petrol', 'Diesel', 'Hybrid', 'Electric'];
+
 // Engine size is required (fuel and year are optional). It changes power, fuel use and parts.
 export function VersionPicker({ cars, title = 'Pick year and engine size' }: { cars: Car[]; title?: string }) {
   return (
@@ -49,7 +51,7 @@ export function CarVersion({ car }: { car: Car }) {
     </Pressable>
   );
 
-  // A size this model never came with (for the chosen fuel and year): red, struck through, not tappable.
+  // A fuel or size this model never came with (for the chosen fuel and year): red, struck through, not tappable.
   const unavailable = (label: string) => (
     <View key={label} style={[styles.chip, { borderColor: theme.border, opacity: 0.55 }]} accessibilityState={{ disabled: true }}>
       <ThemedText type="caption" style={{ color: '#E5484D', textDecorationLine: 'line-through' }}>
@@ -87,19 +89,22 @@ export function CarVersion({ car }: { car: Car }) {
       )}
       {!loading && options && sizes.length > available.length && (
         <ThemedText type="caption" themeColor="textSecondary">
-          Red sizes were not sold for this model{car.year ? ` around ${car.year}` : ''} (RDW registry data, Netherlands, so close to the Irish range but not Ireland-only).
+          Red fuels and sizes were not sold for this model{car.year ? ` around ${car.year}` : ''} (RDW registry data, Netherlands, so close to the Irish range but not Ireland-only).
         </ThemedText>
       )}
       {fuels.length > 0 && (
         <View style={styles.chips}>
           {chip('Any fuel', !fuelPicked, () => setVersion(car.id, undefined, car.litres))}
-          {fuels.map(({ fuel, litres }) =>
-            chip(fuel, fuelPicked === fuel, () => {
+          {/* All four fuels are always listed: the ones this model never came with are red and struck through. */}
+          {ALL_FUELS.map((fuel) => {
+            const found = fuels.find((f) => f.fuel === fuel);
+            if (!found) return unavailable(fuel);
+            return chip(fuel, fuelPicked === fuel, () => {
               // Drop the chosen size if this fuel does not come in it.
-              const keep = car.litres !== undefined && litres.includes(car.litres) ? car.litres : undefined;
+              const keep = car.litres !== undefined && found.litres.includes(car.litres) ? car.litres : undefined;
               setVersion(car.id, fuel as NonNullable<Car['fuel']>, keep);
-            }),
-          )}
+            });
+          })}
         </View>
       )}
       {sizes.length > 0 && (
