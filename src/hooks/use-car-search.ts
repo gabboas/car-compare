@@ -10,10 +10,13 @@ type State = {
   error: string | null;
 };
 
+// Answers already received, so typing the same thing again is instant.
+const cache = new Map<string, SearchResponse>();
+
 const TIMEOUT_MS = 25000; // the very first search can take a while (it loads lists)
 
 // Asks our own server (/api/cars/search) for cars matching what was typed.
-// Waits 300 ms after the last key press so we don't ask on every letter.
+// Waits 120 ms after the last key press so we don't ask on every letter.
 export function useCarSearch(query: string): State {
   const q = query.trim();
   const [state, setState] = useState<State>({ loading: false, data: null, error: null });
@@ -21,6 +24,7 @@ export function useCarSearch(query: string): State {
 
   useEffect(() => {
     if (!active) return;
+    if (cache.has(q.toLowerCase())) return; // already answered, shown straight from the cache below
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(async () => {
@@ -35,6 +39,7 @@ export function useCarSearch(query: string): State {
         });
         if (!res.ok) throw new Error(`the server answered HTTP ${res.status}`);
         const data: SearchResponse = await res.json();
+        if (data.sources.every((s) => s.status === 'ok')) cache.set(q.toLowerCase(), data);
         setState({ loading: false, data, error: null });
       } catch (e) {
         if (controller.signal.aborted && !timedOut) return; // user kept typing
@@ -47,13 +52,15 @@ export function useCarSearch(query: string): State {
       } finally {
         clearTimeout(timeout);
       }
-    }, 300);
+    }, 120);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
   }, [q, active]);
 
+  const cached = cache.get(q.toLowerCase());
+  if (active && cached) return { loading: false, data: cached, error: null };
   // Ignore old results if the text changed or was cleared.
   if (!active) return { loading: false, data: null, error: null };
   if (state.data && state.data.query !== q) return { ...state, data: null, loading: true };
