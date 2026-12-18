@@ -12,6 +12,7 @@
 const BASE = 'https://opendata.rdw.nl/resource';
 const DAY = 24 * 60 * 60 * 1000;
 const SAMPLE = 300; // how many recent cars of this model we look at
+const VERSION_SAMPLE = 450; // the version lookup looks at more cars so rarer engines show up
 
 export type OfficialSpecs = {
   make: string;
@@ -32,9 +33,12 @@ export type OfficialSpecs = {
 const cache = new Map<string, { at: number; value: OfficialSpecs | null }>();
 
 // RDW spells some models differently (e.g. "3-SERIE"), so try a few spellings.
-function modelCandidates(model: string): string[] {
+function modelCandidates(model: string, make = ''): string[] {
   const up = model.toUpperCase();
+  // The registry files MINI models under the trim, e.g. "COOPER S COUNTRYMAN" and "COOPER D COUNTRYMAN".
+  const mini = make.toUpperCase() === 'MINI' ? ['COOPER', 'COOPER S', 'COOPER D', 'COOPER SD', 'ONE', 'ONE D', 'JOHN COOPER WORKS', 'COOPER SE'].map((t) => `${t} ${up}`) : [];
   const set = new Set([
+    ...mini,
     up,
     up.replace(/ SERIES$/, '-SERIE'),
     up.replace(/-CLASS$/, '-KLASSE'),
@@ -47,9 +51,16 @@ function modelCandidates(model: string): string[] {
 
 async function rdw(dataset: string, params: Record<string, string>): Promise<Record<string, string>[]> {
   const url = `${BASE}/${dataset}.json?${new URLSearchParams(params)}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`RDW answered HTTP ${res.status}`);
-  return (await res.json()) as Record<string, string>[];
+  // The open-data server sometimes stalls on one request, so give each one a second chance.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(`RDW answered HTTP ${res.status}`);
+      return (await res.json()) as Record<string, string>[];
+    } catch (e) {
+      if (attempt >= 2) throw e;
+    }
+  }
 }
 
 const esc = (s: string) => s.replace(/'/g, "''");
@@ -77,7 +88,7 @@ export async function officialSpecs(make: string, model: string, wantFuel?: stri
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < DAY) return hit.value;
 
-  const models = modelCandidates(model).map((m) => `'${esc(m)}'`).join(',');
+  const models = modelCandidates(model, make).map((m) => `'${esc(m)}'`).join(',');
   const plateRows = await rdw('m9d7-ebf2', {
     $select: 'kenteken,cilinderinhoud',
     $where: `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20150101'`,
@@ -139,7 +150,8 @@ export type VersionOptions = {
   model: string;
   fetchedAt: string;
   // Fuels that exist for this model, each with the engine sizes (litres) found for it. Electric has none.
-  fuels: { fuel: string; litres: number[] }[];
+  // years: engine size (as text, e.g. "1.6") -> first and last year of registration found.
+  fuels: { fuel: string; litres: number[]; years: Record<string, [number, number]> }[];
 };
 
 const versionCache = new Map<string, { at: number; value: VersionOptions | null }>();
@@ -153,20 +165,46 @@ export async function officialVersions(make: string, model: string): Promise<Ver
   const hit = versionCache.get(key);
   if (hit && Date.now() - hit.at < DAY) return hit.value;
 
-  const models = modelCandidates(model).map((m) => `'${esc(m)}'`).join(',');
+  const models = modelCandidates(model, make).map((m) => `'${esc(m)}'`).join(',');
   const plates = await rdw('m9d7-ebf2', {
     $select: 'kenteken,cilinderinhoud',
-    $where: `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20150101'`,
-    $limit: String(SAMPLE),
+    $where: `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20050101'`,
+    $limit: String(VERSION_SAMPLE),
   });
+  // The years each engine size was registered in, over every car of the model (not just the sample above).
+  // Sizes seen on fewer than 3 cars are ignored as registry noise.
+  const spans = new Map<number, [number, number]>();
+  // Optional extra: for very common models this grouping can be slow, then we simply skip the year check.
+  const spanRows = await rdw('m9d7-ebf2', {
+    $select: 'cilinderinhoud,min(datum_eerste_toelating) as first,max(datum_eerste_toelating) as last,count(*) as n',
+    $where: `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20050101'`,
+    $group: 'cilinderinhoud',
+    $having: 'count(*) >= 3',
+    $limit: '200',
+  }).catch(() => [] as Record<string, string>[]);
+  for (const r of spanRows) {
+    const cc = Number(r.cilinderinhoud);
+    if (!Number.isFinite(cc) || cc <= 0) continue;
+    const l = Math.round(cc / 100) / 10;
+    const from = Number(String(r.first).slice(0, 4));
+    const to = Number(String(r.last).slice(0, 4));
+    const old = spans.get(l);
+    spans.set(l, old ? [Math.min(old[0], from), Math.max(old[1], to)] : [from, to]);
+  }
   let value: VersionOptions | null = null;
   if (plates.length) {
-    const list = plates.map((p) => `'${esc(p.kenteken)}'`).join(',');
-    const rows = await rdw('8ys7-d773', {
-      $select: 'kenteken,brandstof_omschrijving',
-      $where: `kenteken in(${list})`,
-      $limit: String(SAMPLE * 3),
-    });
+    // Ask in small batches, one after the other (big or parallel requests made RDW time out).
+    const rows: Record<string, string>[] = [];
+    for (let i = 0; i < plates.length; i += 150) {
+      const chunk = plates.slice(i, i + 150);
+      rows.push(
+        ...(await rdw('8ys7-d773', {
+          $select: 'kenteken,brandstof_omschrijving',
+          $where: `kenteken in(${chunk.map((p) => `'${esc(p.kenteken)}'`).join(',')})`,
+          $limit: String(chunk.length * 3),
+        })),
+      );
+    }
     const fuelsByPlate = new Map<string, string[]>();
     for (const r of rows) fuelsByPlate.set(r.kenteken, [...(fuelsByPlate.get(r.kenteken) ?? []), r.brandstof_omschrijving]);
 
@@ -188,13 +226,15 @@ export async function officialVersions(make: string, model: string): Promise<Ver
     const fuels = [...total.entries()]
       .filter(([, n]) => n >= 2)
       .sort((a, b) => b[1] - a[1])
-      .map(([fuel, n]) => ({
-        fuel,
-        litres: [...(perFuel.get(fuel) ?? new Map<number, number>()).entries()]
+      .map(([fuel, n]) => {
+        const litres = [...(perFuel.get(fuel) ?? new Map<number, number>()).entries()]
           .filter(([, c]) => c >= 2 && c >= n * 0.02)
           .map(([l]) => l)
-          .sort((a, b) => a - b),
-      }));
+          .sort((a, b) => a - b);
+        const years: Record<string, [number, number]> = {};
+        for (const l of litres) years[String(l)] = spans.get(l) ?? [0, 9999];
+        return { fuel, litres, years };
+      });
     if (fuels.length) value = { make, model, fetchedAt: new Date().toISOString(), fuels };
   }
   versionCache.set(key, { at: Date.now(), value });

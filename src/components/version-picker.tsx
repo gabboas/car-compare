@@ -6,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
 import { carName, type Car } from '@/data/cars';
-import { fuelsFor, sizesFor, useCarVersions } from '@/hooks/use-car-versions';
+import { allSizesToShow, fuelsFor, sizesFor, useCarVersions } from '@/hooks/use-car-versions';
 import { useTheme } from '@/hooks/use-theme';
 
 // Engine size is required (fuel and year are optional). It changes power, fuel use and parts.
@@ -48,10 +48,21 @@ export function CarVersion({ car }: { car: Car }) {
     </Pressable>
   );
 
+  // A size this model never came with (for the chosen fuel and year): red, struck through, not tappable.
+  const unavailable = (label: string) => (
+    <View key={label} style={[styles.chip, { borderColor: theme.border, opacity: 0.55 }]} accessibilityState={{ disabled: true }}>
+      <ThemedText type="caption" style={{ color: '#E5484D', textDecorationLine: 'line-through' }}>
+        {label}
+      </ThemedText>
+    </View>
+  );
+
   const fuelPicked = car.pickedVersion ? car.fuel : undefined;
   const fuels = loading ? [] : fuelsFor(options);
   // Sizes: those of the chosen fuel, or of every fuel while on "Any fuel". Electric cars have none.
-  const sizes = sizesFor(options, fuelPicked);
+  // Sizes: real ones for this fuel and year are normal chips; common sizes that do not exist for this model are greyed out.
+  const available = loading ? [] : sizesFor(options, fuelPicked, car.year);
+  const sizes = loading ? [] : allSizesToShow(options, fuelPicked);
 
   return (
     <View style={styles.car}>
@@ -70,6 +81,11 @@ export function CarVersion({ car }: { car: Car }) {
           Could not check the exact versions for this model, so these are common choices. Pick the closest one.
         </ThemedText>
       )}
+      {!loading && options && sizes.length > available.length && (
+        <ThemedText type="caption" themeColor="textSecondary">
+          Red sizes were not sold for this model{car.year ? ` around ${car.year}` : ''} (RDW registry data, Netherlands, so close to the Irish range but not Ireland-only).
+        </ThemedText>
+      )}
       {fuels.length > 0 && (
         <View style={styles.chips}>
           {chip('Any fuel', !fuelPicked, () => setVersion(car.id, undefined, car.litres))}
@@ -84,12 +100,16 @@ export function CarVersion({ car }: { car: Car }) {
       )}
       {sizes.length > 0 && (
         <View style={styles.chips}>
-          {!(car.pickedVersion && car.litres) && (
+          {!(car.pickedVersion && car.litres && available.includes(car.litres)) && (
             <ThemedText type="caption" style={{ color: theme.tint, fontWeight: '600' }}>
               Choose the engine size:
             </ThemedText>
           )}
-          {sizes.map((l) => chip(`${l.toFixed(1)} L`, !!car.pickedVersion && car.litres === l, () => setVersion(car.id, fuelPicked, l)))}
+          {sizes.map((l) =>
+            available.includes(l)
+              ? chip(`${l.toFixed(1)} L`, !!car.pickedVersion && car.litres === l, () => setVersion(car.id, fuelPicked, l))
+              : unavailable(`${l.toFixed(1)} L`),
+          )}
         </View>
       )}
     </View>
