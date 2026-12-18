@@ -29,9 +29,9 @@ export function CarSlots() {
             <ThemedText type="smallBold" numberOfLines={2}>
               {car.model}
             </ThemedText>
-            {car.engine ? (
+            {car.litres || car.engine ? (
               <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-                {car.engine}
+                {car.litres ? `${car.litres.toFixed(1)} L${car.fuel ? ` ${car.fuel}` : ''}` : car.engine}
               </ThemedText>
             ) : null}
             <Pressable

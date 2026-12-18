@@ -17,6 +17,7 @@ import type { Country } from '@/data/countries';
 import { useCompare } from '@/context/compare-context';
 import { useCountry } from '@/hooks/use-country';
 import { useCarReviews } from '@/hooks/use-car-reviews';
+import { useMissingEngines } from '@/hooks/use-car-versions';
 import { useCarOfficial } from '@/hooks/use-car-official';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -45,8 +46,11 @@ export default function CompareScreen() {
   const { cars } = useCompare();
   const [open, setOpen] = useState<RowKey>('maintenance');
   const { country, status, locate } = useCountry();
-  const reviews = useCarReviews(cars.length >= 2 ? cars : []);
-  const official = useCarOfficial(cars.length >= 2 ? cars : []);
+  const { missing, loading: checkingEngines } = useMissingEngines(cars);
+  // The comparison only shows once every car has an engine size.
+  const ready = cars.length >= 2 && missing.length === 0;
+  const reviews = useCarReviews(ready ? cars : []);
+  const official = useCarOfficial(ready ? cars : []);
 
   return (
     <Screen title="Compare" subtitle="Your cars side by side">
@@ -60,6 +64,16 @@ export default function CompareScreen() {
           </ThemedText>
           <Button label="Add a car" onPress={() => router.push('/pick-car')} />
         </Card>
+      ) : !ready ? (
+        <>
+          <Card>
+            <ThemedText type="heading">Choose the engine size first</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {checkingEngines ? 'Checking which engines exist…' : `Still needed: ${missing.map(carName).join(', ')}. The comparison appears once every car has an engine size.`}
+            </ThemedText>
+          </Card>
+          <VersionPicker cars={checkingEngines ? [] : missing} title="Engine size" />
+        </>
       ) : (
         <Card style={styles.table}>
           {/* Header row: one column per car */}
@@ -95,7 +109,7 @@ export default function CompareScreen() {
         </Card>
       )}
 
-      {cars.length >= 2 && (
+      {ready && (
         <Card>
           <ThemedText type="small">
             Prices for {country.name} ({country.currency}).
@@ -115,12 +129,12 @@ export default function CompareScreen() {
         </Card>
       )}
 
-      {cars.length >= 2 && <WinnerCard cars={cars} country={country} official={official} />}
-      {cars.length >= 2 && <VersionPicker cars={cars} />}
-      {cars.length >= 2 && <RowDetails row={open} cars={cars} country={country} official={official} />}
-      {cars.length >= 2 && <GoodToKnow cars={cars} country={country} official={official} />}
+      {ready && <WinnerCard cars={cars} country={country} official={official} />}
+      {ready && <VersionPicker cars={cars} />}
+      {ready && <RowDetails row={open} cars={cars} country={country} official={official} />}
+      {ready && <GoodToKnow cars={cars} country={country} official={official} />}
 
-      {cars.length >= 2 &&
+      {ready &&
         cars.map((car) => {
           const r = reviews[car.id];
           return (
