@@ -8,6 +8,7 @@ import { Brand } from '@/constants/theme';
 import { BudgetProvider } from '@/context/budget-context';
 import { CompareProvider } from '@/context/compare-context';
 import { CountryProvider } from '@/context/country-context';
+import { IntroDoneContext } from '@/context/intro-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 // The root of the app. It wraps every screen in:
@@ -33,6 +34,7 @@ export default function RootLayout() {
   const navTheme = colorScheme === 'dark' && Platform.OS !== 'web' ? DarkTheme : DefaultTheme;
   return (
     <ThemeProvider value={navTheme}>
+      <IntroDoneContext value={!showIntro}>
       <CountryProvider>
       <BudgetProvider>
       <CompareProvider>
@@ -53,6 +55,7 @@ export default function RootLayout() {
       </CompareProvider>
       </BudgetProvider>
       </CountryProvider>
+      </IntroDoneContext>
     </ThemeProvider>
   );
 }

@@ -5,6 +5,13 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 
+### Added
+- Arcade logo at the top of every tab: an 8-bit black car and red car facing each other with a yellow "VS" that drops in and settles between them (tap it to replay). All pixel art is our own, in `src/constants/arcade-art.ts`.
+- New app icon, Android adaptive icon, splash image and favicon from the same pixel art. Rebuild them with `npm run icons`.
+
+### Changed
+- Intro is now a fighting-game style versus screen (about 6 seconds, tap to skip): blue and red halves, health bars for CAR and BANGER, the giant VS slams down with a flash and screen shake, "ROUND 1", "FIGHT!", the cars crash, "K.O.!", the banger smokes. The robot referee waves the flag. Replaces the ASCII crossroads intro.
+
 ### Changed
 - New intro, drawn in ASCII text like an old terminal: three cars (white, red, blue) queue up to a crossroads. The robot referee shows the white car a red card (sent off left), the red car a red card (sent off right) and the blue car a green card (it drives straight on). About 4 seconds, tap to skip, once per session on the web. Splash image uses the same three car colours. The Press Start 2P font is no longer needed.
 
