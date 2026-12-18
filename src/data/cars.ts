@@ -15,6 +15,7 @@ export type Car = {
   litres?: number; // engine size in litres, set when the user picks a version
   // True once the user chose a fuel / engine size themselves; then engine-specific starter data no longer applies.
   pickedVersion?: boolean;
+  year?: number; // model year the user picked (optional); changes the scores, see year-effect.ts
   years?: string; // model years we plan to cover
   body?: 'Hatchback' | 'Saloon' | 'Estate' | 'SUV';
   // Which online sources agree this car exists (set by the search API).

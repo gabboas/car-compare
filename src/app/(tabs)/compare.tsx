@@ -67,7 +67,7 @@ export default function CompareScreen() {
             <View style={styles.labelCell} />
             {cars.map((car) => (
               <ThemedText key={car.id} type="smallBold" style={styles.cell} numberOfLines={2}>
-                {carName(car)}
+                {carName(car)}{car.year ? ` ${car.year}` : ''}
               </ThemedText>
             ))}
           </View>

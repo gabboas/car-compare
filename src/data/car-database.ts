@@ -204,3 +204,9 @@ export function suggestModels(query: string, max = 5): string[] {
   const alias = MODELS.filter((m) => (m.match ?? []).some((a) => norm(a).startsWith(q))).map((m) => `${m.make} ${m.model}`);
   return [...new Set([...starts, ...alias, ...words])].filter((n) => norm(n) !== q).slice(0, max);
 }
+
+/** Our best-buy years for a model, if we have them. */
+export function idealYears(make: string, model: string): [number, number] | undefined {
+  const m = find(make, model);
+  return m ? IDEAL_YEARS[`${m.make} ${m.model}`] : undefined;
+}

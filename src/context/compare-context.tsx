@@ -18,6 +18,8 @@ type CompareState = {
   removeCar: (id: string) => void;
   // Change the optional version (fuel, engine size) of a picked car.
   setVersion: (id: string, fuel: Car['fuel'] | undefined, litres: number | undefined) => void;
+  // Change the model year of a picked car (undefined = any year).
+  setYear: (id: string, year: number | undefined) => void;
   hasCar: (id: string) => boolean;
   isFull: boolean;
 };
@@ -38,6 +40,7 @@ export function CompareProvider({ children }: PropsWithChildren) {
     removeCar: (id) => setCars((current) => current.filter((c) => c.id !== id)),
     setVersion: (id, fuel, litres) =>
       setCars((current) => current.map((c) => (c.id === id ? { ...c, fuel, litres, pickedVersion: true } : c))),
+    setYear: (id, year) => setCars((current) => current.map((c) => (c.id === id ? { ...c, year } : c))),
     hasCar: (id) => cars.some((c) => c.id === id),
     isFull: cars.length >= MAX_CARS,
   };

@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { YearPicker } from '@/components/year-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Pop, Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
@@ -12,8 +14,11 @@ import { useTheme } from '@/hooks/use-theme';
 // One car in a list: name and details on the left, an add/tick button on the right.
 export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
   const theme = useTheme();
-  const { addCar, removeCar, hasCar, isFull } = useCompare();
+  const { cars, addCar, removeCar, setYear, hasCar, isFull } = useCompare();
   const picked = hasCar(car.id);
+  // Year chosen before the car is added; once added, the car itself holds the year.
+  const [draftYear, setDraftYear] = useState<number | undefined>(undefined);
+  const year = picked ? cars.find((c) => c.id === car.id)?.year : draftYear;
   const { budget } = useBudget();
   const { country } = useCountry();
   const fit = checkBudget(car.make, car.model, budget, country);
@@ -24,12 +29,13 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
     if (picked) {
       removeCar(car.id);
     } else {
-      addCar(car);
+      addCar({ ...car, year: draftYear });
       onAdded?.();
     }
   }
 
   return (
+    <View style={styles.wrap}>
     <Pressable
       onPress={toggle}
       disabled={disabled}
@@ -66,10 +72,16 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
         />
       </View>
     </Pressable>
+    <ThemedText type="caption" themeColor="textSecondary">
+      Model year (changes reliability and comfort scores)
+    </ThemedText>
+    <YearPicker year={year} onPick={(y) => (picked ? setYear(car.id, y) : setDraftYear(y))} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: { gap: Spacing.half },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
