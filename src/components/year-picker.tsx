@@ -5,7 +5,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { YEARS } from '@/data/year-effect';
 import { useTheme } from '@/hooks/use-theme';
 
-// A sideways scroll of model years (newest first) with "Any year" first. Tap a year to pick it.
+// A sideways scroll of model years (newest first). Tap a year to pick it.
 export function YearPicker({ year, onPick }: { year: number | undefined; onPick: (year: number | undefined) => void }) {
   const theme = useTheme();
   const chip = (label: string, value: number | undefined) => {
@@ -15,7 +15,7 @@ export function YearPicker({ year, onPick }: { year: number | undefined; onPick:
         key={label}
         onPress={() => onPick(value)}
         accessibilityRole="button"
-        accessibilityLabel={value ? `Model year ${value}` : 'Any model year'}
+        accessibilityLabel={`Model year ${value}`}
         style={[styles.chip, { borderColor: active ? theme.tint : theme.border, backgroundColor: active ? theme.tint : 'transparent' }]}>
         <ThemedText type="caption" style={active ? { color: '#fff' } : undefined}>
           {label}
@@ -25,7 +25,6 @@ export function YearPicker({ year, onPick }: { year: number | undefined; onPick:
   };
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
-      {chip('Any year', undefined)}
       {YEARS.map((y) => chip(String(y), y))}
     </ScrollView>
   );
