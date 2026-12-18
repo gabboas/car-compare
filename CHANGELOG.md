@@ -5,6 +5,9 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 
+### Changed
+- Intro: the app name "CAR VS BANGER" now shows big above the VS, the cars stand closer together and the VS sits on their bonnets.
+
 ### Added
 - Arcade logo at the top of every tab: an 8-bit black car and red car facing each other with a yellow "VS" that drops in and settles between them (tap it to replay). All pixel art is our own, in `src/constants/arcade-art.ts`.
 - New app icon, Android adaptive icon, splash image and favicon from the same pixel art. Rebuild them with `npm run icons`.
