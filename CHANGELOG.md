@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ## [Unreleased]
 
 ### Changed
+- Engine size can no longer be skipped when the version lookup fails or the model is unknown: common sizes and fuels are offered instead.
 - Model year is now required too (no "Any year"). Compare says it is checking the versions for each model and waits until every car has a year and an engine size.
 - Engine size is now required: each picked car asks for its engine size (L) right in the picker, and Compare waits until every car has one. Engine size shows in car names.
 - Intro: the app name "CAR VS BANGER" now shows big above the VS, the cars stand closer together and the VS sits on their bonnets.

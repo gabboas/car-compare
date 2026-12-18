@@ -6,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
 import { carName, type Car } from '@/data/cars';
-import { sizesFor, useCarVersions } from '@/hooks/use-car-versions';
+import { fuelsFor, sizesFor, useCarVersions } from '@/hooks/use-car-versions';
 import { useTheme } from '@/hooks/use-theme';
 
 // Engine size is required (fuel and year are optional). It changes power, fuel use and parts.
@@ -49,7 +49,7 @@ export function CarVersion({ car }: { car: Car }) {
   );
 
   const fuelPicked = car.pickedVersion ? car.fuel : undefined;
-  const fuels = options?.fuels ?? [];
+  const fuels = loading ? [] : fuelsFor(options);
   // Sizes: those of the chosen fuel, or of every fuel while on "Any fuel". Electric cars have none.
   const sizes = sizesFor(options, fuelPicked);
 
@@ -67,7 +67,7 @@ export function CarVersion({ car }: { car: Car }) {
       )}
       {!loading && !options && (
         <ThemedText type="caption" themeColor="textSecondary">
-          Could not check versions. Pick a year and we compare the most common version.
+          Could not check the exact versions for this model, so these are common choices. Pick the closest one.
         </ThemedText>
       )}
       {fuels.length > 0 && (
