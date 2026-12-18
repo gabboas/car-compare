@@ -168,7 +168,31 @@ export async function officialVersions(make: string, model: string): Promise<Ver
 
   const models = modelCandidates(model, make).map((m) => `'${esc(m)}'`).join(',');
   const where = `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20050101'`;
-  const plates = await rdw('m9d7-ebf2', { $select: 'kenteken,cilinderinhoud', $where: where, $limit: String(VERSION_SAMPLE) });
+  let plates: Record<string, string>[];
+  if (make.toUpperCase() === 'MINI') {
+    // MINI trims are separate names in the registry, and a mixed sample is mostly petrol: sample each name on its own
+    // so diesel, hybrid and the rarer engines are not missed.
+    plates = [];
+    const counts = await rdw(
+      'm9d7-ebf2',
+      { $select: 'handelsbenaming,count(*) as n', $where: where, $group: 'handelsbenaming', $limit: '50' },
+      { tries: 2, timeoutMs: 8000 },
+    );
+    for (const { handelsbenaming: name } of counts.filter((c) => Number(c.n) > 0)) {
+      const rows = await rdw(
+        'm9d7-ebf2',
+        {
+          $select: 'kenteken,cilinderinhoud',
+          $where: `merk='MINI' AND handelsbenaming='${esc(name)}' AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20050101'`,
+          $limit: '40',
+        },
+        { tries: 1, timeoutMs: 6000 },
+      ).catch(() => []); // a slow name is skipped rather than failing the whole lookup
+      plates.push(...rows);
+    }
+  } else {
+    plates = await rdw('m9d7-ebf2', { $select: 'kenteken,cilinderinhoud', $where: where, $limit: String(VERSION_SAMPLE) });
+  }
   // Optional extra (years per size): one quick try, skipped if the registry is slow (very common models can be).
   const spanRows = await rdw('m9d7-ebf2', {
     $select: 'cilinderinhoud,min(datum_eerste_toelating) as first,max(datum_eerste_toelating) as last,count(*) as n',

@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ## [Unreleased]
 
 ### Changed
+- Fuel chips always list Petrol, Diesel, Hybrid and Electric; the ones a model never came with are red and struck through. MINI trims are sampled one by one so diesel, hybrid and rarer engines show up (e.g. Clubman).
+- The rules for "year and engine size needed before comparing" live in `src/data/engine-gate.ts` with tests (`npm test`) so they cannot break unnoticed.
 - Engine size lookup starts the moment a car is picked, is shared between screens (no duplicate requests), is a bit faster, and shows a spinner with a clear message while it runs.
 - Engine sizes that do not exist for a model, fuel and year are shown red and struck through instead of being offered. Works for every car: sizes and the years they were sold come from the RDW registry. MINI trims (Cooper S Countryman etc.) are now found, and MINI Countryman and Cooper are in our database so their trims fold into one model.
 - Slower RDW requests are retried once, and the version list waits for the answer instead of showing guesses.
