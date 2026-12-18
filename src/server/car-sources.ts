@@ -52,10 +52,12 @@ const sourceWeight = (name: string) => {
 // Makes that are common in Ireland. Used to find the make inside a name
 // like "Audi A3" and to ask NHTSA for each make's models.
 const MAKES = [
-  'Alfa Romeo', 'Audi', 'BMW', 'Citroen', 'Cupra', 'Dacia', 'DS', 'Fiat', 'Ford', 'Honda',
-  'Hyundai', 'Jaguar', 'Jeep', 'Kia', 'Land Rover', 'Lexus', 'Mazda', 'Mercedes-Benz', 'MG',
-  'MINI', 'Mitsubishi', 'Nissan', 'Opel', 'Peugeot', 'Porsche', 'Renault', 'SEAT', 'Skoda',
-  'Smart', 'Subaru', 'Suzuki', 'Tesla', 'Toyota', 'Vauxhall', 'Volkswagen', 'Volvo',
+  'Abarth', 'Alfa Romeo', 'Aston Martin', 'Audi', 'Bentley', 'BMW', 'BYD', 'Chevrolet', 'Citroen',
+  'Cupra', 'Dacia', 'DS', 'Ferrari', 'Fiat', 'Ford', 'Genesis', 'Honda', 'Hyundai', 'Isuzu',
+  'Jaecoo', 'Jaguar', 'Jeep', 'Kia', 'Lamborghini', 'Land Rover', 'Leapmotor', 'Lexus', 'Lotus',
+  'Maserati', 'Mazda', 'Mercedes-Benz', 'MG', 'MINI', 'Mitsubishi', 'Nissan', 'Omoda', 'Opel',
+  'Peugeot', 'Polestar', 'Porsche', 'Renault', 'SEAT', 'Skoda', 'Smart', 'SsangYong', 'Subaru',
+  'Suzuki', 'Tesla', 'Toyota', 'Vauxhall', 'Volkswagen', 'Volvo', 'XPeng',
 ];
 
 // Other spellings sources use for the same make.
@@ -299,7 +301,7 @@ async function fromRdw(tokens: string[]): Promise<Candidate[]> {
     const perWord = words
       .map(
         (w) =>
-          `(upper(merk) like '${w}%' OR upper(handelsbenaming) like '${w}%' OR upper(handelsbenaming) like '% ${w}%')`,
+          `(upper(merk) like '${w}%' OR upper(merk) like '% ${w}%' OR upper(handelsbenaming) like '${w}%' OR upper(handelsbenaming) like '% ${w}%')`,
       )
       .join(' AND ');
     const json = await fetchJson(
@@ -359,7 +361,7 @@ async function fromFuelEconomy(tokens: string[], makes: string[]): Promise<Candi
 const VARIANT_WORDS = new Set([
   ...BODY_WORDS,
   // fuel and engine
-  'HYBRID', 'PHEV', 'PLUG-IN', 'MHEV', 'DIESEL', 'PETROL', 'ELECTRIC', 'EV', 'TDI', 'TSI', 'TFSI', 'FSI', 'CDTI', 'HDI', 'DCI', 'CRDI', 'CDI', 'TDCI', 'KOMPRESSOR', 'BLUETEC', 'MULTIJET', 'VTEC', 'GDI', 'T-GDI', 'DTI', 'PURETECH', 'BLUEHDI', 'ECOBOOST', 'TURBO', 'E-TRON',
+  'HYBRID', 'PHEV', 'DM-I', 'DMI', 'PLUG-IN', 'MHEV', 'DIESEL', 'PETROL', 'ELECTRIC', 'EV', 'TDI', 'TSI', 'TFSI', 'FSI', 'CDTI', 'HDI', 'DCI', 'CRDI', 'CDI', 'TDCI', 'KOMPRESSOR', 'BLUETEC', 'MULTIJET', 'VTEC', 'GDI', 'T-GDI', 'DTI', 'PURETECH', 'BLUEHDI', 'ECOBOOST', 'TURBO', 'E-TRON',
   // performance badges
   'N', 'M', 'R', 'S', 'ST', 'RS', 'GT', 'GTI', 'GTD', 'GTE', 'GTS', 'GTX', 'AMG', 'CSL', 'COMPETITION', 'PERFORMANCE', 'NISMO', 'ABARTH', 'CUPRA', 'TYPE-R', 'MPOWER',
   // drivetrain
@@ -385,6 +387,12 @@ function collapseVariants(input: Map<string, Car>): Map<string, Car> {
     let model = car.model.trim();
     const makeRe = new RegExp(`^${car.make.replace(/[^a-z0-9 ]/gi, '.')}\\s+`, 'i');
     while (makeRe.test(model) && model.replace(makeRe, '').length > 0) model = model.replace(makeRe, '');
+    // Two-word makes: RDW says "Alfa Giulietta" for Alfa Romeo, so drop the first word of the make too.
+    const firstWord = car.make.split(' ')[0];
+    if (car.make.includes(' ')) {
+      const firstRe = new RegExp(`^${firstWord}\\s+`, 'i');
+      if (firstRe.test(model) && model.replace(firstRe, '').length > 0) model = model.replace(firstRe, '');
+    }
     if (/^\d{5,}\b/.test(model) || /^model$/i.test(model) || model.includes('/') || /^[a-z] \d{3}\b/i.test(model)) continue; // junk
     if (car.make === 'BMW' && /^[1-8]\d{2}[a-z]{0,3}(\s|$)/i.test(model)) model = `${model[0]} Series`; // 318i Cabrio -> 3 Series
     if (car.make === 'Tesla') model = model.replace(/^motors\s+/i, '');
