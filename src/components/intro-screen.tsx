@@ -39,7 +39,7 @@ import { Fonts } from '@/constants/theme';
  *      0  blue and red halves slide in, health bars drop down
  *    350  the black CAR (left) and red BANGER (right) drive in
  *    900  a giant yellow VS falls into the middle: flash and screen shake
- *   1500  the VS shrinks and sits between the two cars
+ *   1500  the VS shrinks and sits on the two cars' bonnets; the app name appears above it
  *   2000  "ROUND 1", then "FIGHT!" (the robot referee waves the flag)
  *   3000  both cars charge, crash at 3250: the banger's health drops to zero
  *   3500  "K.O.!", the banger smokes, the VS drops back between the cars
@@ -63,6 +63,9 @@ const TAP = textSprite('TAP TO START', 'T');
 const P1_NAME = textSprite('CAR', 'T');
 const P2_NAME = textSprite('BANGER', 'T');
 const TIMER = textSprite('99', 'T');
+const TITLE = shine(textShape('CAR VS BANGER'), 4);
+// The name uses the same shiny lettering as the VS, but in white and pale blue.
+const TITLE_COLORS = { W: '#FFFFFF', Y: '#FFFFFF', O: '#E3E9FF', D: '#AEBBF2', K: '#0A0820', X: '#000000' };
 const WHITE = { T: ARCADE.white };
 const YELLOW = { T: ARCADE.yellow };
 const CAR_RIGHT = flip(CAR);
@@ -97,18 +100,41 @@ type Layout = {
   floorY: number; // where the cars' wheels touch the ground
   carW: number;
   carH: number;
-  gap: number; // half the space between the cars (where the VS sits)
+  gap: number; // half the space between the cars' noses
   p1X: number; // where the black car stops (left edge)
   p2X: number; // where the red car stops
+  carTop: number; // top of the cars' roofs
+  vsRestY: number; // top of the VS when it sits on the bonnets
+  titlePx: number; // pixel size of the app name
+  titleTop: number; // top of the app name, just above the VS
+  bannerY: number; // middle of the space for ROUND 1, FIGHT!, K.O.!
 };
 
 function makeLayout(w: number, h: number): Layout {
   const px = Math.max(2, Math.min(6, Math.floor(Math.min(w / 100, h / 75))));
   const carW = CAR[0].length * px;
   const carH = CAR.length * px;
-  const gap = Math.round((VS[0].length * px * 1.1) / 2) + px * 2;
+  // Cars close together: the VS (about 3 car-lengths of pixels wide) covers both noses.
+  const gap = Math.round(VS[0].length * px * 0.3);
   const cx = w / 2;
-  return { w, h, px, cx, floorY: Math.round(h * 0.6), carW, carH, gap, p1X: cx - gap - carW, p2X: cx + gap };
+  const floorY = Math.round(h * 0.6);
+  const carTop = floorY - carH + px * 2;
+  // The VS sits on the bonnets: its bottom on the bonnet line (row 6 of the car drawing).
+  const vsRestY = carTop + px * 6 - VS.length * px;
+  // The app name: big, but it must fit the screen width.
+  const titlePx = Math.max(2, Math.min(Math.round(px * 1.34), Math.floor((w * 0.92) / TITLE[0].length)));
+  const titleTop = vsRestY - px * 2 - TITLE.length * titlePx;
+  const hudBottom = px * 20;
+  return {
+    w, h, px, cx, floorY, carW, carH, gap,
+    p1X: cx - gap - carW,
+    p2X: cx + gap,
+    carTop,
+    vsRestY,
+    titlePx,
+    titleTop,
+    bannerY: (hudBottom + titleTop) / 2,
+  };
 }
 
 type Props = { onDone: () => void };
@@ -202,9 +228,10 @@ function Scene({ t, L }: { t: SharedValue<number>; L: Layout }) {
       <Hud t={t} L={L} />
 
       {/* Words */}
-      <Banner t={t} L={L} y={h * 0.3} a={2000} b={2550} sprite={ROUND_1} palette={WHITE} scale={2} />
-      <Banner t={t} L={L} y={h * 0.3} a={2600} b={3000} sprite={FIGHT} palette={SHINE} scale={2} />
-      <Banner t={t} L={L} y={h * 0.27} a={3500} b={4500} sprite={KO} palette={SHINE} scale={3} />
+      <Title t={t} L={L} />
+      <Banner t={t} L={L} y={L.bannerY} a={2000} b={2550} sprite={ROUND_1} palette={WHITE} scale={2} />
+      <Banner t={t} L={L} y={L.bannerY} a={2600} b={3000} sprite={FIGHT} palette={SHINE} scale={2} />
+      <Banner t={t} L={L} y={L.bannerY} a={3500} b={4500} sprite={KO} palette={SHINE} scale={3} />
       <Outro t={t} L={L} />
 
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: ARCADE.white }, flash]} />
@@ -266,11 +293,11 @@ function Cars({ t, L }: { t: SharedValue<number>; L: Layout }) {
 
 // The giant VS: falls into the middle, then shrinks and sits between the cars.
 function BigVs({ t, L }: { t: SharedValue<number>; L: Layout }) {
-  const { px, cx, h, floorY, carH } = L;
+  const { px, cx, h } = L;
   const vsW = VS[0].length * px;
   const vsH = VS.length * px;
-  const restY = floorY - carH * 0.5 - vsH / 2; // between the cars
-  const upY = floorY - carH - vsH * 1.1 - px * 3; // above them
+  const restY = L.vsRestY; // on the cars' bonnets
+  const upY = L.carTop - vsH * 1.2 - px * 3; // above them, out of the way of the crash
   const midY = h * 0.42 - vsH / 2;
   const style = useAnimatedStyle(() => {
     const v = t.get();
@@ -279,7 +306,7 @@ function BigVs({ t, L }: { t: SharedValue<number>; L: Layout }) {
     const hop = seg(v, 2950, 3100); // jumps up out of the way of the crash...
     const back = seg(v, 3700, 3900) ** 2; // ...and drops back between the cars
     const y = interpolate(fall, [0, 1], [-vsH * 4, midY]) + settle * (restY - midY) + (hop - back) * (upY - restY);
-    const big = interpolate(settle, [0, 0.8, 1], [3, 1, 1.1]);
+    const big = interpolate(settle, [0, 0.8, 1], [3, 1, 1.15]);
     const pulse = v > 1900 ? 1 + Math.sin(v / 120) * 0.04 : 1; // gentle throb
     return { opacity: v < 900 ? 0 : 1, transform: [{ translateY: y }, { scale: big * pulse }] };
   });
@@ -418,15 +445,32 @@ function Banner({ t, L, y, a, b, sprite, palette, scale }: BannerProps) {
   );
 }
 
+// The app name above the VS. It appears once the VS has landed, steps aside
+// for the fight, and comes back for the ending.
+function Title({ t, L }: { t: SharedValue<number>; L: Layout }) {
+  const style = useAnimatedStyle(() => {
+    const v = t.get();
+    const show = seg(v, 1800, 2000) - seg(v, 2900, 3000) + seg(v, 4500, 4700);
+    const pop = interpolate(v, [1800, 1950, 2050], [1.6, 0.95, 1], Extrapolation.CLAMP);
+    return { opacity: show, transform: [{ scale: v < 4500 ? pop : 1 }] };
+  });
+  return (
+    <Animated.View pointerEvents="none" style={[styles.abs, styles.center, { top: L.titleTop }, style]}>
+      <PixelSprite sprite={TITLE} palette={TITLE_COLORS} px={L.titlePx} />
+    </Animated.View>
+  );
+}
+
 function Outro({ t, L }: { t: SharedValue<number>; L: Layout }) {
-  const { px, h } = L;
+  const { px } = L;
+  const outroH = KEEP.length * px * 2 + px * 3;
   const words = useAnimatedStyle(() => ({ opacity: seg(t.get(), 4600, 4800) }));
   const skip = useAnimatedStyle(() => ({ opacity: seg(t.get(), 4900, 5100) }));
   // "TAP TO START" blinks from the very beginning, like an arcade machine waiting for a coin.
   const tap = useAnimatedStyle(() => ({ opacity: Math.floor(t.get() / 400) % 2 ? 0 : 1 }));
   return (
     <>
-      <Animated.View pointerEvents="none" style={[styles.abs, styles.center, { top: h * 0.22, gap: px * 3 }]}>
+      <Animated.View pointerEvents="none" style={[styles.abs, styles.center, { top: L.titleTop - px * 4 - outroH, gap: px * 3 }]}>
         <Animated.View style={words}>
           <PixelSprite sprite={KEEP} palette={{ T: ARCADE.hpGreen }} px={px} />
         </Animated.View>
