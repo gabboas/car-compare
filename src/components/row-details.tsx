@@ -4,10 +4,11 @@ import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { CAR_DETAILS, estimateDetails, type Range } from '@/data/car-details';
-import { databaseDetails, DATABASE_UPDATED } from '@/data/car-database';
+import { databaseDetails, DATABASE_UPDATED, idealYears } from '@/data/car-database';
 import type { OfficialSpecs } from '@/server/car-official';
 import { carName, type Car } from '@/data/cars';
 import type { Country } from '@/data/countries';
+import { adjust, yearEffect } from '@/data/year-effect';
 
 export type RowKey = 'maintenance' | 'reliability' | 'power' | 'comfort';
 // Free official specs (RDW) per car id: undefined while loading, null when none were found.
@@ -26,13 +27,16 @@ export function detailsFor(car: Car, officialMap: OfficialMap) {
   const base = curated ?? estimateDetails(car.make, car.body, car.fuel);
   // Official power beats a guess, and beats a model-wide typical figure; engine-specific starter data stays.
   const useOfficial = !!official && !starter;
+  const fx = yearEffect(car.year, idealYears(car.make, car.model));
   return {
+    yearNote: fx.text,
     source: (curated ? 'dataset' : 'estimate') as DataSource,
     generic: !curated,
     ...base,
     hp: useOfficial ? official.hp : base.hp,
     kw: useOfficial ? official.kw : base.kw,
-    reliability: { ...base.reliability, recalls: [] as string[] },
+    reliability: { ...base.reliability, score: adjust(base.reliability.score, fx.reliability), recalls: [] as string[] },
+    comfort: { ...base.comfort, score: adjust(base.comfort.score, fx.comfort) },
     official,
   };
 }
@@ -50,7 +54,7 @@ const EXPLAIN: Record<RowKey, { title: string; how: string }> = {
   },
   reliability: {
     title: 'Reliability',
-    how: 'Our own score out of 10, based on the general reputation of the car and its known weak points. It is not yet calculated from live data.',
+    how: 'Our own score out of 10, based on the general reputation of the car and its known weak points, lowered for older model years (-0.25 a year past 6 years old, at most -3). Not calculated from live data.',
   },
   power: {
     title: 'Power',
@@ -58,7 +62,7 @@ const EXPLAIN: Record<RowKey, { title: string; how: string }> = {
   },
   comfort: {
     title: 'Comfort',
-    how: 'Our own score out of 10 from public opinion on ride, noise, seats and space. It is not a measured number.',
+    how: 'Our own score out of 10 from public opinion on ride, noise, seats and space, lowered a little for older model years (-0.1 a year past 8 years old, at most -1.5). Not a measured number.',
   },
 };
 
@@ -115,6 +119,11 @@ export function RowDetails({ row, cars, country, official }: { row: RowKey; cars
             ) : (
               <>
                 <ThemedText type="small">Score: {d[row].score} / 10</ThemedText>
+                {d.yearNote ? (
+                  <ThemedText type="caption" themeColor="textSecondary">
+                    {d.yearNote}
+                  </ThemedText>
+                ) : null}
                 <ThemedText type="small" themeColor="textSecondary">
                   {d[row].opinion}
                 </ThemedText>

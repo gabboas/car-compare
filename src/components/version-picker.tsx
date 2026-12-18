@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
+import { YearPicker } from '@/components/year-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useCompare } from '@/context/compare-context';
@@ -13,9 +14,9 @@ import { useTheme } from '@/hooks/use-theme';
 export function VersionPicker({ cars }: { cars: Car[] }) {
   return (
     <Card>
-      <ThemedText type="heading">Pick the version (optional)</ThemedText>
+      <ThemedText type="heading">Pick the year and version (optional)</ThemedText>
       <ThemedText type="caption" themeColor="textSecondary">
-        Not sure? Leave it on Any and we compare the most common version. Fuel and engine size mainly change power and fuel use. Reliability, comfort and parts prices barely change.
+        Not sure? Leave it on Any. The model year changes the reliability and comfort scores (older cars score lower, see the row details). Fuel and engine size mainly change power and fuel use.
       </ThemedText>
       {cars.map((car) => (
         <CarVersion key={car.id} car={car} />
@@ -32,7 +33,7 @@ const styles = StyleSheet.create({
 
 // Fuel and size chips for one car: only the versions that exist for that model.
 function CarVersion({ car }: { car: Car }) {
-  const { setVersion } = useCompare();
+  const { setVersion, setYear } = useCompare();
   const theme = useTheme();
   const { loading, options } = useCarVersions(car.make, car.model);
 
@@ -56,6 +57,10 @@ function CarVersion({ car }: { car: Car }) {
   return (
     <View style={styles.car}>
       <ThemedText type="smallBold">{carName(car)}</ThemedText>
+      <ThemedText type="caption" themeColor="textSecondary">
+        Model year
+      </ThemedText>
+      <YearPicker year={car.year} onPick={(y) => setYear(car.id, y)} />
       {loading && (
         <ThemedText type="caption" themeColor="textSecondary">
           Checking versions…
