@@ -34,8 +34,8 @@ export function sizesFor(options: VersionOptions | null, fuel: string | undefine
   return [...new Set((fuel ? fuels.filter((f) => f.fuel === fuel) : fuels).flatMap((f) => f.litres))].sort((a, b) => a - b);
 }
 
-// Cars that still need an engine size chosen before we compare them.
-// A car is fine once a size is picked, or when no sizes exist (electric) or the lookup failed (we cannot ask).
+// Cars that still need a model year or an engine size chosen before we compare them.
+// The size is not needed when none exist (electric) or the lookup failed (we cannot ask). The year is always needed.
 export function useMissingEngines(cars: Car[]): { missing: Car[]; loading: boolean } {
   const [, refresh] = useState(0);
   const keys = cars.map((c) => `${c.make}|${c.model}`).join(',');
@@ -60,6 +60,7 @@ export function useMissingEngines(cars: Car[]): { missing: Car[]; loading: boole
   const missing = cars.filter((car) => {
     const key = `${car.make}|${car.model}`;
     if (!cache.has(key) && !failed.has(key)) return true; // still checking
+    if (car.year === undefined) return true;
     const sizes = sizesFor(cache.get(key) ?? null, car.pickedVersion ? car.fuel : undefined);
     if (sizes.length === 0) return false;
     return !(car.pickedVersion && car.litres !== undefined && sizes.includes(car.litres));

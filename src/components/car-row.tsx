@@ -73,7 +73,7 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
       <CarVersion car={pickedCar ?? car} />
     ) : (
       <ThemedText type="caption" themeColor="textSecondary">
-        Pick the car first, then choose its engine size and year.
+        Pick the car first, then choose its year and engine size.
       </ThemedText>
     )}
     </View>

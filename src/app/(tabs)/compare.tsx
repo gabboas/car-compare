@@ -47,7 +47,7 @@ export default function CompareScreen() {
   const [open, setOpen] = useState<RowKey>('maintenance');
   const { country, status, locate } = useCountry();
   const { missing, loading: checkingEngines } = useMissingEngines(cars);
-  // The comparison only shows once every car has an engine size.
+  // The comparison only shows once every car has a year and an engine size.
   const ready = cars.length >= 2 && missing.length === 0;
   const reviews = useCarReviews(ready ? cars : []);
   const official = useCarOfficial(ready ? cars : []);
@@ -67,12 +67,14 @@ export default function CompareScreen() {
       ) : !ready ? (
         <>
           <Card>
-            <ThemedText type="heading">Choose the engine size first</ThemedText>
+            <ThemedText type="heading">Pick year and engine size first</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {checkingEngines ? 'Checking which engines exist…' : `Still needed: ${missing.map(carName).join(', ')}. The comparison appears once every car has an engine size.`}
+              {checkingEngines
+                ? 'Checking which versions exist for each model… You will need to pick a year and an engine size for every car to compare.'
+                : `Still needed for: ${missing.map(carName).join(', ')}. Pick a year and an engine size for each. The comparison appears once every car has both.`}
             </ThemedText>
           </Card>
-          <VersionPicker cars={checkingEngines ? [] : missing} title="Engine size" />
+          <VersionPicker cars={missing} title="Pick year and engine size" />
         </>
       ) : (
         <Card style={styles.table}>

@@ -10,12 +10,12 @@ import { sizesFor, useCarVersions } from '@/hooks/use-car-versions';
 import { useTheme } from '@/hooks/use-theme';
 
 // Engine size is required (fuel and year are optional). It changes power, fuel use and parts.
-export function VersionPicker({ cars, title = 'Year and engine' }: { cars: Car[]; title?: string }) {
+export function VersionPicker({ cars, title = 'Pick year and engine size' }: { cars: Car[]; title?: string }) {
   return (
     <Card>
       <ThemedText type="heading">{title}</ThemedText>
       <ThemedText type="caption" themeColor="textSecondary">
-        Choose the engine size you have in mind. Fuel and model year are optional: the year changes the reliability and comfort scores (older cars score lower, see the row details).
+        Pick the model year and the engine size you have in mind. The year changes the reliability and comfort scores (older cars score lower, see the row details). Fuel is optional.
       </ThemedText>
       {cars.map((car) => (
         <CarVersion key={car.id} car={car} />
@@ -56,18 +56,18 @@ export function CarVersion({ car }: { car: Car }) {
   return (
     <View style={styles.car}>
       <ThemedText type="smallBold">{carName(car)}</ThemedText>
-      <ThemedText type="caption" themeColor="textSecondary">
-        Model year
+      <ThemedText type="caption" style={car.year ? { opacity: 0.7 } : { color: theme.tint, fontWeight: '600' }}>
+        {car.year ? 'Model year' : 'Choose the model year:'}
       </ThemedText>
       <YearPicker year={car.year} onPick={(y) => setYear(car.id, y)} />
       {loading && (
         <ThemedText type="caption" themeColor="textSecondary">
-          Checking versions…
+          Checking which versions exist for this model…
         </ThemedText>
       )}
       {!loading && !options && (
         <ThemedText type="caption" themeColor="textSecondary">
-          Versions unavailable, comparing the most common one.
+          Could not check versions. Pick a year and we compare the most common version.
         </ThemedText>
       )}
       {fuels.length > 0 && (
