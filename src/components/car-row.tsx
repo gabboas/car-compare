@@ -8,6 +8,7 @@ import { useCompare } from '@/context/compare-context';
 import { useBudget, checkBudget } from '@/context/budget-context';
 import { carName, type Car } from '@/data/cars';
 import { useCountry } from '@/hooks/use-country';
+import { loadVersions } from '@/hooks/use-car-versions';
 import { useTheme } from '@/hooks/use-theme';
 
 // One car in a list: name and details on the left, an add/tick button on the right.
@@ -27,6 +28,7 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
       removeCar(car.id);
     } else {
       addCar(car);
+      loadVersions(car.make, car.model); // start looking up the engine sizes right away
       onAdded?.();
     }
   }

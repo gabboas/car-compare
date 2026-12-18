@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { YearPicker } from '@/components/year-picker';
@@ -26,6 +26,7 @@ export function VersionPicker({ cars, title = 'Pick year and engine size' }: { c
 
 const styles = StyleSheet.create({
   car: { gap: Spacing.one, paddingTop: Spacing.two },
+  checking: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
   chip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
 });
@@ -72,9 +73,12 @@ export function CarVersion({ car }: { car: Car }) {
       </ThemedText>
       <YearPicker year={car.year} onPick={(y) => setYear(car.id, y)} />
       {loading && (
-        <ThemedText type="caption" themeColor="textSecondary">
-          Checking which versions exist for this model…
-        </ThemedText>
+        <View style={styles.checking}>
+          <ActivityIndicator color={theme.tint} />
+          <ThemedText type="caption" style={{ color: theme.tint, fontWeight: '600', flex: 1 }}>
+            Checking which engine sizes exist for this model (can take up to 20 seconds). Then pick one to compare.
+          </ThemedText>
+        </View>
       )}
       {!loading && !options && (
         <ThemedText type="caption" themeColor="textSecondary">
