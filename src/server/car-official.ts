@@ -12,7 +12,7 @@
 const BASE = 'https://opendata.rdw.nl/resource';
 const DAY = 24 * 60 * 60 * 1000;
 const SAMPLE = 300; // how many recent cars of this model we look at
-const VERSION_SAMPLE = 450; // the version lookup looks at more cars so rarer engines show up
+const VERSION_SAMPLE = 300; // the version lookup looks at more cars so rarer engines show up
 
 export type OfficialSpecs = {
   make: string;
@@ -49,16 +49,17 @@ function modelCandidates(model: string, make = ''): string[] {
   return [...set];
 }
 
-async function rdw(dataset: string, params: Record<string, string>): Promise<Record<string, string>[]> {
+async function rdw(dataset: string, params: Record<string, string>, opts: { tries?: number; timeoutMs?: number } = {}): Promise<Record<string, string>[]> {
+  const { tries = 2, timeoutMs = 8000 } = opts;
   const url = `${BASE}/${dataset}.json?${new URLSearchParams(params)}`;
   // The open-data server sometimes stalls on one request, so give each one a second chance.
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
       if (!res.ok) throw new Error(`RDW answered HTTP ${res.status}`);
       return (await res.json()) as Record<string, string>[];
     } catch (e) {
-      if (attempt >= 2) throw e;
+      if (attempt >= tries) throw e;
     }
   }
 }
@@ -166,22 +167,19 @@ export async function officialVersions(make: string, model: string): Promise<Ver
   if (hit && Date.now() - hit.at < DAY) return hit.value;
 
   const models = modelCandidates(model, make).map((m) => `'${esc(m)}'`).join(',');
-  const plates = await rdw('m9d7-ebf2', {
-    $select: 'kenteken,cilinderinhoud',
-    $where: `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20050101'`,
-    $limit: String(VERSION_SAMPLE),
-  });
-  // The years each engine size was registered in, over every car of the model (not just the sample above).
-  // Sizes seen on fewer than 3 cars are ignored as registry noise.
-  const spans = new Map<number, [number, number]>();
-  // Optional extra: for very common models this grouping can be slow, then we simply skip the year check.
+  const where = `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20050101'`;
+  const plates = await rdw('m9d7-ebf2', { $select: 'kenteken,cilinderinhoud', $where: where, $limit: String(VERSION_SAMPLE) });
+  // Optional extra (years per size): one quick try, skipped if the registry is slow (very common models can be).
   const spanRows = await rdw('m9d7-ebf2', {
     $select: 'cilinderinhoud,min(datum_eerste_toelating) as first,max(datum_eerste_toelating) as last,count(*) as n',
-    $where: `merk='${esc(make.toUpperCase())}' AND handelsbenaming in(${models}) AND voertuigsoort='Personenauto' AND datum_eerste_toelating>'20050101'`,
+    $where: where,
     $group: 'cilinderinhoud',
     $having: 'count(*) >= 3',
     $limit: '200',
-  }).catch(() => [] as Record<string, string>[]);
+  }, { tries: 1, timeoutMs: 5000 }).catch(() => [] as Record<string, string>[]);
+  // The years each engine size was registered in, over every car of the model (not just the sample above).
+  // Sizes seen on fewer than 3 cars are ignored as registry noise.
+  const spans = new Map<number, [number, number]>();
   for (const r of spanRows) {
     const cc = Number(r.cilinderinhoud);
     if (!Number.isFinite(cc) || cc <= 0) continue;
@@ -193,10 +191,10 @@ export async function officialVersions(make: string, model: string): Promise<Ver
   }
   let value: VersionOptions | null = null;
   if (plates.length) {
-    // Ask in small batches, one after the other (big or parallel requests made RDW time out).
+    // Ask in batches, one after the other (many parallel requests made RDW time out).
     const rows: Record<string, string>[] = [];
-    for (let i = 0; i < plates.length; i += 150) {
-      const chunk = plates.slice(i, i + 150);
+    for (let i = 0; i < plates.length; i += 300) {
+      const chunk = plates.slice(i, i + 300);
       rows.push(
         ...(await rdw('8ys7-d773', {
           $select: 'kenteken,brandstof_omschrijving',

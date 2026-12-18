@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ## [Unreleased]
 
 ### Changed
+- Engine size lookup starts the moment a car is picked, is shared between screens (no duplicate requests), is a bit faster, and shows a spinner with a clear message while it runs.
 - Engine sizes that do not exist for a model, fuel and year are shown red and struck through instead of being offered. Works for every car: sizes and the years they were sold come from the RDW registry. MINI trims (Cooper S Countryman etc.) are now found, and MINI Countryman and Cooper are in our database so their trims fold into one model.
 - Slower RDW requests are retried once, and the version list waits for the answer instead of showing guesses.
 - Engine size can no longer be skipped when the version lookup fails or the model is unknown: common sizes and fuels are offered instead.

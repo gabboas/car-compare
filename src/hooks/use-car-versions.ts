@@ -5,27 +5,46 @@ import type { VersionOptions } from '@/server/car-official';
 
 const cache = new Map<string, VersionOptions | null>();
 const failed = new Set<string>();
+const inflight = new Map<string, Promise<void>>();
+const listeners = new Set<() => void>(); // screens waiting for an answer
 
-// The fuels and engine sizes that exist for one model (our /api/cars/versions route, RDW data).
-// options stays null when the lookup fails or the model is unknown, so the picker offers "Any" only.
-export function useCarVersions(make: string, model: string): { loading: boolean; options: VersionOptions | null } {
-  const key = `${make}|${model}`;
-  const [, refresh] = useState(0); // bumped when an answer arrives, so the screen redraws
+const keyOf = (make: string, model: string) => `${make}|${model}`;
+const known = (key: string) => cache.has(key) || failed.has(key);
 
+// Ask the server (our /api/cars/versions route, RDW data) once per model, even if several screens ask at the same time.
+// Call it early (e.g. the moment a car is picked) so the answer is usually ready when the chips appear.
+export function loadVersions(make: string, model: string): void {
+  const key = keyOf(make, model);
+  if (known(key) || inflight.has(key)) return;
+  const job = fetch(`/api/cars/versions?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}`, { signal: AbortSignal.timeout(30000) })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('lookup failed'))))
+    .then((j) => void cache.set(key, j?.data ?? null))
+    .catch(() => void failed.add(key))
+    .finally(() => {
+      inflight.delete(key);
+      listeners.forEach((l) => l());
+    });
+  inflight.set(key, job);
+}
+
+// Redraw the screen whenever any version lookup finishes.
+function useVersionUpdates() {
+  const [, refresh] = useState(0);
   useEffect(() => {
-    if (cache.has(key) || failed.has(key)) return;
-    let alive = true;
-    fetch(`/api/cars/versions?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}`, { signal: AbortSignal.timeout(30000) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('lookup failed'))))
-      .then((j) => cache.set(key, j?.data ?? null))
-      .catch(() => failed.add(key))
-      .finally(() => alive && refresh((n) => n + 1));
+    const l = () => refresh((n) => n + 1);
+    listeners.add(l);
     return () => {
-      alive = false;
+      listeners.delete(l);
     };
-  }, [key, make, model]);
+  }, []);
+}
 
-  return { loading: !cache.has(key) && !failed.has(key), options: cache.get(key) ?? null };
+// The fuels and engine sizes that exist for one model. options stays null when the lookup fails or the model is unknown.
+export function useCarVersions(make: string, model: string): { loading: boolean; options: VersionOptions | null } {
+  const key = keyOf(make, model);
+  useVersionUpdates();
+  useEffect(() => loadVersions(make, model), [make, model]);
+  return { loading: !known(key), options: cache.get(key) ?? null };
 }
 
 // Used when the lookup failed or the model is unknown, so the user can still pick an engine size.
@@ -69,34 +88,21 @@ export function allSizesToShow(options: VersionOptions | null, fuel: string | un
 // Cars that still need a model year or an engine size chosen before we compare them.
 // The size is not needed for electric cars. If the lookup failed we offer common sizes. The year is always needed.
 export function useMissingEngines(cars: Car[]): { missing: Car[]; loading: boolean } {
-  const [, refresh] = useState(0);
-  const keys = cars.map((c) => `${c.make}|${c.model}`).join(',');
-
+  useVersionUpdates();
+  const keys = cars.map((c) => keyOf(c.make, c.model)).join(',');
   useEffect(() => {
-    let alive = true;
-    for (const car of cars) {
-      const key = `${car.make}|${car.model}`;
-      if (cache.has(key) || failed.has(key)) continue;
-      fetch(`/api/cars/versions?make=${encodeURIComponent(car.make)}&model=${encodeURIComponent(car.model)}`, { signal: AbortSignal.timeout(30000) })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('lookup failed'))))
-        .then((j) => cache.set(key, j?.data ?? null))
-        .catch(() => failed.add(key))
-        .finally(() => alive && refresh((n) => n + 1));
-    }
-    return () => {
-      alive = false;
-    };
+    for (const car of cars) loadVersions(car.make, car.model);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys]);
 
   const missing = cars.filter((car) => {
-    const key = `${car.make}|${car.model}`;
-    if (!cache.has(key) && !failed.has(key)) return true; // still checking
+    const key = keyOf(car.make, car.model);
+    if (!known(key)) return true; // still checking
     if (car.year === undefined) return true;
     const sizes = sizesFor(cache.get(key) ?? null, car.pickedVersion ? car.fuel : undefined, car.year);
     if (sizes.length === 0) return false;
     return !(car.pickedVersion && car.litres !== undefined && sizes.includes(car.litres));
   });
-  const loading = cars.some((c) => !cache.has(`${c.make}|${c.model}`) && !failed.has(`${c.make}|${c.model}`));
+  const loading = cars.some((c) => !known(keyOf(c.make, c.model)));
   return { missing, loading };
 }
