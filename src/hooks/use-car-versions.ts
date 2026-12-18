@@ -28,14 +28,28 @@ export function useCarVersions(make: string, model: string): { loading: boolean;
   return { loading: !cache.has(key) && !failed.has(key), options: cache.get(key) ?? null };
 }
 
+// Used when the lookup failed or the model is unknown, so the user can still pick an engine size.
+const COMMON_SIZES = [1.0, 1.2, 1.4, 1.5, 1.6, 1.8, 2.0, 2.2, 2.5, 3.0];
+const FALLBACK_FUELS = [
+  { fuel: 'Petrol', litres: COMMON_SIZES },
+  { fuel: 'Diesel', litres: COMMON_SIZES },
+  { fuel: 'Hybrid', litres: COMMON_SIZES },
+  { fuel: 'Electric', litres: [] as number[] },
+];
+
+// The fuels (each with its engine sizes) to offer for a model.
+export function fuelsFor(options: VersionOptions | null): { fuel: string; litres: number[] }[] {
+  return options ? options.fuels : FALLBACK_FUELS;
+}
+
 // Engine sizes (litres) on offer for a car: those of its chosen fuel, or of every fuel while the fuel is "Any".
 export function sizesFor(options: VersionOptions | null, fuel: string | undefined): number[] {
-  const fuels = options?.fuels ?? [];
+  const fuels = fuelsFor(options);
   return [...new Set((fuel ? fuels.filter((f) => f.fuel === fuel) : fuels).flatMap((f) => f.litres))].sort((a, b) => a - b);
 }
 
 // Cars that still need a model year or an engine size chosen before we compare them.
-// The size is not needed when none exist (electric) or the lookup failed (we cannot ask). The year is always needed.
+// The size is not needed for electric cars. If the lookup failed we offer common sizes. The year is always needed.
 export function useMissingEngines(cars: Car[]): { missing: Car[]; loading: boolean } {
   const [, refresh] = useState(0);
   const keys = cars.map((c) => `${c.make}|${c.model}`).join(',');
