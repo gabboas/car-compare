@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { BudgetCard } from '@/components/budget-card';
@@ -25,16 +25,17 @@ export default function PickCarScreen() {
   const typed = query.trim();
   const search = useCarSearch(query);
   // Word prediction: model names that start with what was typed. Tap one to fill the box.
-  const suggestions = suggestModels(typed);
+  const suggestions = useMemo(() => suggestModels(typed), [typed]);
 
   // What to show:
   // - nothing typed yet: our starter list
   // - online search worked: its results
-  // - online search failed: our starter list, filtered by what was typed
+  // - otherwise (still loading, or failed): our own list filtered by what was typed, shown instantly
+  const local = useMemo(() => (typed.length >= 2 ? searchCars(typed) : []), [typed]);
   const online = search.data !== null;
   const { budget } = useBudget();
   const { country } = useCountry();
-  const all: Car[] = typed.length < 2 ? CARS : online ? search.data!.results : searchCars(typed);
+  const all: Car[] = typed.length < 2 ? CARS : online ? search.data!.results : local;
   // Only cars inside the budget (cars we have no price for are kept).
   const results = all.filter((c) => checkBudget(c.make, c.model, budget, country).fits !== 'no');
   const hidden = all.length - results.length;

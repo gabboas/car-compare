@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -16,9 +15,8 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
   const theme = useTheme();
   const { cars, addCar, removeCar, setYear, hasCar, isFull } = useCompare();
   const picked = hasCar(car.id);
-  // Year chosen before the car is added; once added, the car itself holds the year.
-  const [draftYear, setDraftYear] = useState<number | undefined>(undefined);
-  const year = picked ? cars.find((c) => c.id === car.id)?.year : draftYear;
+  // The year belongs to the picked car, so the year chips only appear once the car is picked.
+  const year = cars.find((c) => c.id === car.id)?.year;
   const { budget } = useBudget();
   const { country } = useCountry();
   const fit = checkBudget(car.make, car.model, budget, country);
@@ -29,7 +27,7 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
     if (picked) {
       removeCar(car.id);
     } else {
-      addCar({ ...car, year: draftYear });
+      addCar(car);
       onAdded?.();
     }
   }
@@ -72,10 +70,18 @@ export function CarRow({ car, onAdded }: { car: Car; onAdded?: () => void }) {
         />
       </View>
     </Pressable>
-    <ThemedText type="caption" themeColor="textSecondary">
-      Model year (changes reliability and comfort scores)
-    </ThemedText>
-    <YearPicker year={year} onPick={(y) => (picked ? setYear(car.id, y) : setDraftYear(y))} />
+    {picked ? (
+      <>
+        <ThemedText type="caption" themeColor="textSecondary">
+          Model year (changes reliability and comfort scores)
+        </ThemedText>
+        <YearPicker year={year} onPick={(y) => setYear(car.id, y)} />
+      </>
+    ) : (
+      <ThemedText type="caption" themeColor="textSecondary">
+        Pick the car first, then choose its model year.
+      </ThemedText>
+    )}
     </View>
   );
 }
