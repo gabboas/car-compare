@@ -141,6 +141,32 @@ export function databaseDetails(make: string, model: string): CarDetails | undef
 }
 
 /**
+ * Models that are their own car even though their name starts with a shorter model of the same make
+ * ("Corolla Cross" is not a Corolla). Search keeps these separate instead of folding them. [make, model]
+ */
+const DISTINCT_MODELS: [string, string][] = [
+  ['Toyota', 'Corolla Cross'],
+  ['Toyota', 'Yaris Cross'],
+  ['Toyota', 'Aygo X'],
+  ['Toyota', 'Land Cruiser'],
+  ['Citroen', 'C3 Aircross'],
+  ['Citroen', 'C5 Aircross'],
+  ['Citroen', 'C5 X'],
+  ['Ford', 'Mustang Mach-E'],
+  ['Land Rover', 'Discovery Sport'],
+  ['Land Rover', 'Range Rover Evoque'],
+  ['Land Rover', 'Range Rover Sport'],
+  ['Land Rover', 'Range Rover Velar'],
+  ['Mazda', 'MX-30'],
+  ['Mazda', 'MX-5'],
+  ['Volkswagen', 'T-Roc'],
+  ['Volkswagen', 'T-Cross'],
+  ['Volkswagen', 'ID.3'],
+  ['Volkswagen', 'ID.4'],
+  ['Volkswagen', 'ID.5'],
+];
+
+/**
  * If `model` is a variant of a database model of the same make ("A3 e-tron" -> "A3"),
  * returns the plain database model name; otherwise undefined.
  */
@@ -155,7 +181,13 @@ export function baseModelName(make: string, model: string): string | undefined {
       if ((md === n || md.startsWith(n + ' ')) && (!best || n.length > norm(best.model).length)) best = m;
     }
   }
-  return best?.model;
+  // A distinct model (see DISTINCT_MODELS) wins when its name is longer than the database match.
+  let distinct: string | undefined;
+  for (const [dMake, dModel] of DISTINCT_MODELS) {
+    const n = norm(dModel);
+    if (norm(dMake) === mk && (md === n || md.startsWith(n + ' ')) && n.length > norm(distinct ?? best?.model ?? '').length) distinct = dModel;
+  }
+  return distinct ?? best?.model;
 }
 
 export type TopChoice = Ranked & { make: string; model: string; details: CarDetails; size: Size; ideal?: [number, number] };
