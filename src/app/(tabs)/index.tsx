@@ -29,7 +29,6 @@ export default function SearchScreen() {
 
   return (
     <Screen
-      title="Car vs Banger"
       subtitle="Real cost of owning a used car"
       header={
         // Looks like a search box, but opens the car picker when tapped.

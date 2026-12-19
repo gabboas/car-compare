@@ -9,7 +9,7 @@ import { useIntroDone } from '@/context/intro-context';
 import { useTheme } from '@/hooks/use-theme';
 
 type ScreenProps = PropsWithChildren<{
-  title: string;
+  title?: string; // left out on Search, where the logo already says the name
   subtitle?: string;
   // Optional extra content inside the coloured header (e.g. the search box).
   header?: ReactNode;
@@ -30,9 +30,11 @@ export function Screen({ title, subtitle, header, children }: ScreenProps) {
         <View style={styles.width}>
           {/* A small arcade logo, top left of every tab. Its VS drops in once the intro is over. */}
           <ArcadeLogo px={1} play={introDone} style={styles.logo} />
-          <ThemedText type="title" style={styles.headerTitle}>
-            {title}
-          </ThemedText>
+          {title ? (
+            <ThemedText type="title" style={styles.headerTitle}>
+              {title}
+            </ThemedText>
+          ) : null}
           {subtitle ? (
             <ThemedText type="small" style={styles.headerSubtitle}>
               {subtitle}
