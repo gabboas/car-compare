@@ -26,11 +26,11 @@ export default function RankingScreen() {
       <Card>
         <ThemedText type="small">
           {country.name} ({country.currency})
-          {status === 'guess' && ' · guessed from phone language'}
+          {status === 'guess' && ' · guessed from your language setting'}
           {status === 'denied' && ' · location denied, guessed'}
           {status === 'unsupported' && ' · no data for your country, showing Ireland'}
         </ThemedText>
-        <Button label={status === 'locating' ? 'Locating…' : 'Use my location'} onPress={locate} disabled={status === 'locating'} />
+        <Button label={status === 'locating' ? 'Locating…' : 'Use my location'} onPress={locate} disabled={status === 'locating'} variant="secondary" />
       </Card>
 
       <BudgetCard />

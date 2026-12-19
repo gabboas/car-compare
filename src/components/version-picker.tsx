@@ -29,8 +29,8 @@ export function VersionPicker({ cars, title = 'Pick year and engine size' }: { c
 const styles = StyleSheet.create({
   car: { gap: Spacing.one, paddingTop: Spacing.two },
   checking: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
-  chip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
 });
 
 // Fuel and size chips for one car: only the versions that exist for that model.
