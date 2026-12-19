@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ## [Unreleased]
 
 ### Changed
+- Search keeps separate models separate: Toyota Corolla Cross, Aygo X, Citroen C3 Aircross, Ford Mustang Mach-E, Land Rover Range Rover Sport / Evoque / Velar / Discovery Sport and more no longer fold into the shorter model (list: `DISTINCT_MODELS` in `src/data/car-database.ts`). Add a line there when another model goes missing.
 - Fuel chips always list Petrol, Diesel, Hybrid and Electric; the ones a model never came with are red and struck through. MINI trims are sampled one by one so diesel, hybrid and rarer engines show up (e.g. Clubman).
 - The rules for "year and engine size needed before comparing" live in `src/data/engine-gate.ts` with tests (`npm test`) so they cannot break unnoticed.
 - Engine size lookup starts the moment a car is picked, is shared between screens (no duplicate requests), is a bit faster, and shows a spinner with a clear message while it runs.

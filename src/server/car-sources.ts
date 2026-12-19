@@ -439,7 +439,7 @@ function collapseVariants(input: Map<string, Car>): Map<string, Car> {
       words.length <= 3 &&
       !/^\d+\.\d+/.test(car.model) && // "3.0" is an engine size, not a model
       !(words.length > 1 && words.some((w) => /^\d{3,}$/.test(w))) && // "1300 Cooper", "Special 1100"
-      !words.some((w, i) => i > 0 && isTrimWord(w)); // no trim left in the middle either
+      (baseModelName(car.make, car.model) === car.model || !words.some((w, i) => i > 0 && isTrimWord(w))); // no trim left in the middle either (a known model name like "Range Rover Sport" is fine)
     const knownMake = [...MAKES, ...Object.values(ALIASES)].some((m) => m.toLowerCase() === car.make.toLowerCase());
     const known = !!baseModelName(car.make, car.model);
     const believed = known || (car.sources ?? []).some((n) => TRUSTED_ALONE.has(n)) || (car.sources ?? []).length >= 2;
