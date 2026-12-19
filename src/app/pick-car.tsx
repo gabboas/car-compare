@@ -170,7 +170,8 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 16,
-    outlineWidth: 0, // hides the browser's focus box; the rounded box already shows focus
+    outlineWidth: 0,
+    outlineStyle: 'none' as never, // web only; hides the browser's focus box; the rounded box already shows focus
     paddingVertical: Spacing.three - Spacing.one,
   },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },

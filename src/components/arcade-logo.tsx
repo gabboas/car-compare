@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -35,6 +35,7 @@ let alreadyPlayed = false;
 type Props = {
   px?: number; // size of one pixel
   play?: boolean; // run the drop-in animation now (once per app start)
+  style?: StyleProp<ViewStyle>; // e.g. move it to the left instead of the middle
 };
 
 /*
@@ -44,7 +45,7 @@ type Props = {
  *   2. It shrinks and settles between the two cars, and the cars jolt.
  * Tap the logo to play it again.
  */
-export function ArcadeLogo({ px = 2, play = true }: Props) {
+export function ArcadeLogo({ px = 2, play = true, style }: Props) {
   const reduceMotion = useReducedMotion();
   const drop = useSharedValue(alreadyPlayed ? 1 : 0); // 0 = above, 1 = landed
   const size = useSharedValue(1); // VS scale
@@ -89,7 +90,7 @@ export function ArcadeLogo({ px = 2, play = true }: Props) {
       onPress={run}
       accessibilityRole="image"
       accessibilityLabel="Car vs Banger logo: a black car and a red car facing each other with VS between them"
-      style={styles.logo}>
+      style={[styles.logo, style]}>
       <View style={styles.row}>
         <Animated.View style={leftStyle}>
           <PixelSprite sprite={CAR_LEFT} palette={BLACK_CAR} px={px} />

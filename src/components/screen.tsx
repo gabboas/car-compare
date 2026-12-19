@@ -28,10 +28,8 @@ export function Screen({ title, subtitle, header, children }: ScreenProps) {
       contentContainerStyle={{ paddingBottom: insets.bottom + BottomTabInset + Spacing.four }}>
       <View style={[styles.header, { paddingTop: insets.top + Spacing.three }]}>
         <View style={styles.width}>
-          {/* The arcade logo on top of every tab. Its VS drops in once the intro is over. */}
-          <View style={styles.logo}>
-            <ArcadeLogo px={2} play={introDone} />
-          </View>
+          {/* A small arcade logo, top left of every tab. Its VS drops in once the intro is over. */}
+          <ArcadeLogo px={1} play={introDone} style={styles.logo} />
           <ThemedText type="title" style={styles.headerTitle}>
             {title}
           </ThemedText>
@@ -54,12 +52,12 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: Brand.primary,
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.four,
+    paddingBottom: Spacing.three,
     alignItems: 'center',
   },
   logo: {
-    alignItems: 'center',
-    marginBottom: Spacing.two,
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.one,
   },
   headerTitle: {
     color: Brand.onPrimary,

@@ -102,7 +102,7 @@ export default function CompareScreen() {
                 {label} ›
               </ThemedText>
               {cars.map((car) => (
-                <ThemedText key={car.id} type="small" style={styles.cell}>
+                <ThemedText key={car.id} type="small" style={[styles.cell, styles.value]}>
                   {cellValue(key, car, country, official)}
                 </ThemedText>
               ))}
@@ -115,7 +115,7 @@ export default function CompareScreen() {
         <Card>
           <ThemedText type="small">
             Prices for {country.name} ({country.currency}).
-            {status === 'guess' && ' Guessed from your device language.'}
+            {status === 'guess' && ' Guessed from your language setting.'}
             {status === 'denied' && ' Location was not allowed, so this is a guess.'}
             {status === 'unsupported' && " We don't have data for your country yet, showing Ireland-based estimates."}
           </ThemedText>
@@ -170,7 +170,7 @@ export default function CompareScreen() {
               ))}
               {r?.data && (
                 <ThemedText type="caption" themeColor="textSecondary">
-                  Links open a search on that site. Checked {new Date(r.data.fetchedAt).toLocaleString()}.
+                  Links open a search on that site. Checked {new Date(r.data.fetchedAt).toLocaleString('en-IE')}.
                 </ThemedText>
               )}
             </Card>
@@ -205,6 +205,9 @@ const styles = StyleSheet.create({
   },
   cell: {
     flex: 1,
+  },
+  value: {
+    fontWeight: '600',
   },
   source: {
     gap: 2,

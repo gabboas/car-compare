@@ -112,7 +112,7 @@ export function RowDetails({ row, cars, country, official }: { row: RowKey; cars
                     Official figures for the {d.official.fuel} version{car.litres ? ` (${car.litres} L)` : ''} most common in Europe: {d.official.kwRange[0]} to {d.official.kwRange[1]} kW (typical {d.official.kw})
                     {d.official.litresPer100km ? `, ${d.official.litresPer100km} L/100 km` : ''}
                     {d.official.co2 ? `, ${d.official.co2} g/km CO2` : ''}. Source: {d.official.source} ({d.official.sampleSize} cars,
-                    fetched {new Date(d.official.fetchedAt).toLocaleDateString()}).
+                    fetched {new Date(d.official.fetchedAt).toLocaleDateString('en-IE')}).
                   </ThemedText>
                 )}
               </>
